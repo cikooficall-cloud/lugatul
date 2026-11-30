@@ -1,0 +1,3052 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Lügatül — Çok Dilli Çeviri & Kamera OCR</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script>
+        if (window.tailwind) {
+            tailwind.config = {
+                darkMode: 'class',
+                theme: {
+                    extend: {
+                        colors: {
+                            brand: {
+                                50: '#eef2ff',
+                                100: '#e0e7ff',
+                                500: '#6366f1',
+                                600: '#4f46e5',
+                                700: '#4338ca'
+                            }
+                        }
+                    }
+                }
+            };
+        }
+    </script>
+    <style>
+        :root {
+            --bg-canvas: #f1f5f9;
+            --bg-app: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-subtle: #f1f5f9;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --accent: #4f46e5;
+            --accent-hover: #4338ca;
+            --accent-soft: #eef2ff;
+            --accent-text: #4338ca;
+            --success-bg: #ecfdf5;
+            --success-text: #059669;
+            --amber: #f59e0b;
+            --danger: #e11d48;
+            --shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
+        }
+
+        html.dark,
+        html[data-theme="dark"] {
+            --bg-canvas: #020617;
+            --bg-app: #0f172a;
+            --bg-card: #1e293b;
+            --bg-subtle: #0f172a;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --accent: #6366f1;
+            --accent-hover: #818cf8;
+            --accent-soft: rgba(99, 102, 241, 0.18);
+            --accent-text: #a5b4fc;
+            --success-bg: rgba(16, 185, 129, 0.16);
+            --success-text: #34d399;
+            --shadow: 0 10px 28px -6px rgba(0, 0, 0, 0.45);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-canvas);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            overflow-x: hidden;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .svg-ico {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            display: inline-block;
+            vertical-align: middle;
+            flex-shrink: 0;
+        }
+
+        .svg-ico-sm {
+            width: 15px;
+            height: 15px;
+        }
+
+        .svg-ico-lg {
+            width: 34px;
+            height: 34px;
+        }
+
+        .flag-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 15px;
+            border-radius: 3px;
+            overflow: hidden;
+            box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.14);
+            flex-shrink: 0;
+        }
+
+        .app-shell {
+            width: 100%;
+            max-width: 480px;
+            min-height: 100vh;
+            background-color: var(--bg-app);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+            border-left: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+        }
+
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .brand-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--accent), #7c3aed);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            margin: 0;
+            font-size: 19px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--text-main);
+        }
+
+        .brand-sub {
+            margin: 1px 0 0;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .lang-badge-btn {
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-subtle);
+            color: var(--text-main);
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .main-scroll {
+            flex: 1;
+            padding: 14px 14px 108px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 14px;
+            box-shadow: var(--shadow);
+        }
+
+        .lang-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .lang-select {
+            flex: 1;
+            min-width: 0;
+            background-color: var(--bg-subtle);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 10px 10px;
+            font-size: 13px;
+            font-weight: 700;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .lang-select:focus {
+            border-color: var(--accent);
+        }
+
+        .swap-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 14px;
+            border: 1px solid var(--border-color);
+            background-color: var(--accent-soft);
+            color: var(--accent-text);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: transform 0.15s ease;
+        }
+
+        .swap-btn:active {
+            transform: scale(0.94);
+        }
+
+        .section-label {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--accent-text);
+        }
+
+        .text-input-area {
+            width: 100%;
+            min-height: 86px;
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-size: 16px;
+            font-weight: 500;
+            line-height: 1.5;
+            resize: vertical;
+            outline: none;
+            margin-top: 8px;
+            font-family: inherit;
+        }
+
+        .chips-row {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding: 6px 0 2px;
+            scrollbar-width: none;
+        }
+
+        .chips-row::-webkit-scrollbar {
+            display: none;
+        }
+
+        .chip-btn {
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-subtle);
+            color: var(--text-main);
+            border-radius: 999px;
+            padding: 5px 11px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .chip-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent-text);
+        }
+
+        .input-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .primary-btn {
+            background-color: var(--accent);
+            color: #ffffff;
+            border: none;
+            border-radius: 14px;
+            padding: 10px 18px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: background-color 0.15s ease, transform 0.1s ease;
+        }
+
+        .primary-btn:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .primary-btn:active {
+            transform: scale(0.98);
+        }
+
+        .primary-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .secondary-btn {
+            background-color: var(--bg-subtle);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .secondary-btn:hover {
+            border-color: var(--accent);
+        }
+
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-subtle);
+            color: var(--text-main);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .icon-btn.active-star {
+            color: var(--amber);
+            border-color: var(--amber);
+        }
+
+        .icon-btn.active-star .svg-ico {
+            fill: var(--amber);
+            stroke: var(--amber);
+        }
+
+        .status-banner {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--accent-text);
+            background-color: var(--accent-soft);
+            border-radius: 12px;
+            padding: 9px 12px;
+        }
+
+        .result-main-word {
+            margin: 8px 0 0;
+            font-size: 22px;
+            font-weight: 800;
+            line-height: 1.3;
+            color: var(--text-main);
+            word-break: break-word;
+        }
+
+        .phonetic-box {
+            margin-top: 10px;
+            padding: 8px 12px;
+            border-radius: 12px;
+            background-color: var(--accent-soft);
+            color: var(--accent-text);
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .all-meanings-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .meaning-item-row {
+            background-color: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .meaning-item-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .meaning-badge {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 6px;
+            background-color: var(--accent-soft);
+            color: var(--accent-text);
+            text-transform: uppercase;
+        }
+
+        .meaning-word-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .meaning-ex-line {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.45;
+        }
+
+        .example-box {
+            margin-top: 12px;
+            padding: 12px;
+            border-radius: 14px;
+            background-color: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+        }
+
+        /* Kamera & OCR Alanı */
+        .camera-viewport {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            background-color: #020617;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .camera-viewport video,
+        .camera-viewport img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .camera-scan-frame {
+            position: absolute;
+            inset: 14%;
+            border: 2px dashed rgba(99, 102, 241, 0.9);
+            border-radius: 14px;
+            box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.35);
+            pointer-events: none;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background-color: var(--bg-subtle);
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            margin-top: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent), #8b5cf6);
+            transition: width 0.2s ease;
+        }
+
+        .word-item-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .word-item-card:hover {
+            border-color: var(--accent);
+        }
+
+        /* Flashcard 3D */
+        .flashcard-scene {
+            width: 100%;
+            min-height: 250px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .flashcard-inner {
+            position: relative;
+            width: 100%;
+            min-height: 250px;
+            transition: transform 0.5s ease;
+            transform-style: preserve-3d;
+        }
+
+        .flashcard-inner.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .flashcard-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+
+        .flashcard-back {
+            transform: rotateY(180deg);
+        }
+
+        .option-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .option-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .choice-btn {
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-subtle);
+            color: var(--text-main);
+            border-radius: 12px;
+            padding: 10px 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .choice-btn.selected {
+            border: 2px solid var(--accent);
+            background-color: var(--accent-soft);
+            color: var(--accent-text);
+        }
+
+        .api-credit-strip {
+            position: fixed;
+            bottom: 66px;
+            width: 100%;
+            max-width: 480px;
+            text-align: center;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .api-credit-pill {
+            display: inline-block;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 12px;
+            border-radius: 999px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            max-width: 480px;
+            height: 64px;
+            background-color: var(--bg-card);
+            border-top: 1px solid var(--border-color);
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            z-index: 30;
+        }
+
+        .nav-tab-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            position: relative;
+        }
+
+        .nav-tab-btn.active {
+            color: var(--accent-text);
+            background-color: var(--accent-soft);
+        }
+
+        .nav-camera-pill {
+            width: 34px;
+            height: 24px;
+            border-radius: 9px;
+            background: linear-gradient(135deg, var(--accent), #7c3aed);
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(79, 70, 229, 0.35);
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background-color: rgba(2, 6, 23, 0.65);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        @media (min-width: 480px) {
+            .modal-backdrop {
+                align-items: center;
+                padding: 16px;
+            }
+        }
+
+        .modal-sheet {
+            width: 100%;
+            max-width: 460px;
+            max-height: 88vh;
+            overflow-y: auto;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 24px 24px 0 0;
+            padding: 18px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.35);
+        }
+
+        @media (min-width: 480px) {
+            .modal-sheet {
+                border-radius: 22px;
+            }
+        }
+
+        .toast-box {
+            position: fixed;
+            top: 68px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 60;
+            background-color: var(--text-main);
+            color: var(--bg-card);
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <div id="lugatul-app" class="app-shell">
+        <!-- Üst Başlık (Sadece Marka ve Ayar Kısayolu) -->
+        <header class="app-header">
+            <div class="brand-box">
+                <div class="brand-logo" aria-hidden="true">L</div>
+                <div>
+                    <h1 class="brand-title">Lügatül</h1>
+                    <p id="ui-header-sub" class="brand-sub">Çok Dilli Çeviri & Kamera OCR</p>
+                </div>
+            </div>
+            <button type="button" id="ui-quick-lang-btn" class="lang-badge-btn" title="Ayarlar">
+                <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <span id="ui-quick-lang-text">TR</span>
+            </button>
+        </header>
+
+        <!-- Ana İçerik Alanı -->
+        <main class="main-scroll">
+            <!-- 1. BÖLÜM: ÇEVİRİ (Kamera simgesi kaldırıldı; sadece yan sekmeden girilir) -->
+            <section id="section-translate" class="tab-section" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="card">
+                    <div class="lang-bar">
+                        <select id="source-lang" class="lang-select" aria-label="Kaynak Dil">
+                            <option value="en">İngilizce</option>
+                            <option value="tr">Türkçe</option>
+                            <option value="de">Almanca</option>
+                            <option value="fr">Fransızca</option>
+                        </select>
+                        <button type="button" id="swap-langs-btn" class="swap-btn" title="Dilleri Değiştir">
+                            <svg class="svg-ico" viewBox="0 0 24 24"><path d="M7 16V4M7 4L3 8M7 4l4 4"/><path d="M17 8v12m0 0 4-4m-4 4-4-4"/></svg>
+                        </button>
+                        <select id="target-lang" class="lang-select" aria-label="Hedef Dil">
+                            <option value="tr">Türkçe</option>
+                            <option value="en">İngilizce</option>
+                            <option value="de">Almanca</option>
+                            <option value="fr">Fransızca</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                        <span id="ui-input-lang-label" class="section-label">İNGİLİZCE</span>
+                        <div style="display:flex;gap:6px;">
+                            <button type="button" id="paste-input-btn" class="icon-btn" title="Panodan Yapıştır">
+                                <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                            </button>
+                            <button type="button" id="speak-source-btn" class="icon-btn" title="Sesli Dinle">
+                                <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                            </button>
+                            <button type="button" id="clear-input-btn" class="icon-btn hidden" title="Temizle">
+                                <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <textarea
+                        id="translate-input"
+                        class="text-input-area"
+                        maxlength="500"
+                        placeholder="Kelime veya cümle yazın..."
+                    ></textarea>
+
+                    <div id="quick-chips" class="chips-row"></div>
+
+                    <div class="input-footer">
+                        <span id="char-counter" style="font-size:12px;color:var(--text-muted);">0 / 500</span>
+                        <button type="button" id="translate-submit-btn" class="primary-btn">
+                            <span id="ui-translate-btn-label">Çevir</span>
+                            <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="translate-status" class="status-banner hidden"></div>
+
+                <!-- Çeviri Sonuç Kartı -->
+                <div id="translate-result-card" class="card hidden">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                        <span id="result-target-badge" style="font-size:11px;font-weight:800;padding:4px 10px;border-radius:8px;background:var(--success-bg);color:var(--success-text);">TÜRKÇE</span>
+                        <div style="display:flex;gap:6px;">
+                            <button type="button" id="speak-result-btn" class="icon-btn" title="Çeviriyi Dinle">
+                                <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                            </button>
+                            <button type="button" id="copy-result-btn" class="icon-btn" title="Kopyala">
+                                <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                            </button>
+                            <button type="button" id="fav-result-btn" class="icon-btn" title="Favorilere Ekle">
+                                <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <h2 id="result-main-text" class="result-main-word"></h2>
+
+                    <div class="phonetic-box">
+                        <span id="ui-phonetic-label">Harflerle Okunuş:</span>
+                        <span id="result-phonetic-text"></span>
+                    </div>
+
+                    <!-- Tüm Anlamlar ve Her Anlam İçin Farklı Tipte Örnek Cümleler -->
+                    <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border-color);">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                            <span id="ui-meanings-label" class="section-label">Tüm Anlamlar ve Karşılıklar</span>
+                            <span id="result-meanings-count" style="font-size:11px;font-weight:800;color:var(--accent-text);"></span>
+                        </div>
+                        <div id="result-all-meanings-list" class="all-meanings-list"></div>
+                        <p id="result-meanings-note" style="margin:6px 0 0;font-size:11px;color:var(--text-muted);"></p>
+                    </div>
+
+                    <!-- Ana Örnek Cümle Kutusu -->
+                    <div class="example-box">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                            <span id="ui-example-label" class="section-label">Bağlam Örnek Cümlesi</span>
+                            <button type="button" id="speak-example-btn" class="secondary-btn" style="padding:4px 9px;font-size:11px;">
+                                <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                                <span>Dinle</span>
+                            </button>
+                        </div>
+                        <p id="result-example-src" style="margin:8px 0 3px;font-size:13px;font-weight:700;color:var(--text-main);"></p>
+                        <p id="result-example-trg" style="margin:0;font-size:12px;color:var(--text-muted);font-style:italic;"></p>
+                    </div>
+                </div>
+
+                <!-- Son Çeviriler Geçmişi -->
+                <div id="recent-history-card" class="card hidden">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                        <span id="ui-history-label" class="section-label">Son Çeviriler</span>
+                        <button type="button" id="clear-history-btn" class="secondary-btn" style="padding:4px 8px;font-size:11px;">Temizle</button>
+                    </div>
+                    <div id="recent-history-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+                </div>
+            </section>
+
+            <!-- 2. BÖLÜM: KAMERA İLE METİN ÇEKEREK ÇEVİRİ -->
+            <section id="section-camera" class="tab-section hidden" style="display:flex;flex-direction:column;gap:12px;">
+                <div class="card">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+                        <div>
+                            <h2 id="ui-cam-title" style="margin:0;font-size:16px;font-weight:800;">Kamera ile Metin Çeviri</h2>
+                            <p id="ui-cam-sub" style="margin:2px 0 0;font-size:12px;color:var(--text-muted);">Metni kamerayla çekin veya fotoğraf yükleyin</p>
+                        </div>
+                        <button type="button" id="cam-flip-btn" class="icon-btn" title="Ön/Arka Kamera">
+                            <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                        </button>
+                    </div>
+
+                    <!-- Dil Seçimi -->
+                    <div class="lang-bar" style="margin-bottom:10px;">
+                        <select id="cam-source-lang" class="lang-select" aria-label="Metin Dili">
+                            <option value="en">İngilizce Metin</option>
+                            <option value="tr">Türkçe Metin</option>
+                            <option value="de">Almanca Metin</option>
+                            <option value="fr">Fransızca Metin</option>
+                        </select>
+                        <svg class="svg-ico svg-ico-sm" style="color:var(--accent-text);" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                        <select id="cam-target-lang" class="lang-select" aria-label="Çevrilecek Dil">
+                            <option value="tr">Türkçe</option>
+                            <option value="en">İngilizce</option>
+                            <option value="de">Almanca</option>
+                            <option value="fr">Fransızca</option>
+                        </select>
+                    </div>
+
+                    <!-- Kamera Önizleme / Çekilen Kare -->
+                    <div class="camera-viewport">
+                        <video id="camera-video" autoplay playsinline muted class="hidden"></video>
+                        <img id="camera-preview-img" alt="Çekilen görüntü" class="hidden" />
+                        <canvas id="camera-canvas" class="hidden"></canvas>
+                        <div id="camera-scan-overlay" class="camera-scan-frame hidden"></div>
+
+                        <div id="camera-placeholder" style="text-align:center;padding:20px;color:#cbd5e1;display:flex;flex-direction:column;align-items:center;gap:10px;">
+                            <div style="width:60px;height:60px;border-radius:18px;background:rgba(99,102,241,0.2);border:1px solid rgba(129,140,248,0.4);display:flex;align-items:center;justify-content:center;color:#a5b4fc;">
+                                <svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                            </div>
+                            <p id="ui-cam-placeholder-text" style="margin:0;font-size:13px;font-weight:600;max-width:260px;">
+                                Kamerayı başlatın veya cihazınızdan yazılı bir fotoğraf seçin
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Kamera Kontrol Butonları -->
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+                        <button type="button" id="cam-start-btn" class="primary-btn">
+                            <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                            <span id="ui-cam-start-label">Kamerayı Aç</span>
+                        </button>
+                        <button type="button" id="cam-capture-btn" class="primary-btn hidden" style="background-color:#059669;">
+                            <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
+                            <span id="ui-cam-capture-label">Çek & Oku</span>
+                        </button>
+                        <label for="cam-file-input" class="secondary-btn" style="cursor:pointer;margin:0;">
+                            <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                            <span id="ui-cam-upload-label">Fotoğraf Seç</span>
+                        </label>
+                        <input type="file" id="cam-file-input" accept="image/*" capture="environment" class="hidden" />
+                    </div>
+
+                    <div id="cam-retake-row" class="hidden" style="margin-top:8px;display:flex;gap:8px;">
+                        <button type="button" id="cam-retake-btn" class="secondary-btn" style="flex:1;">
+                            <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                            <span>Yeniden Çek</span>
+                        </button>
+                        <button type="button" id="cam-stop-btn" class="secondary-btn">
+                            <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                            <span>Kapat</span>
+                        </button>
+                    </div>
+
+                    <!-- OCR İlerleme Çubuğu -->
+                    <div id="ocr-progress-box" class="hidden" style="margin-top:10px;">
+                        <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:var(--accent-text);">
+                            <span id="ocr-status-text">Görüntü netleştiriliyor ve okunuyor...</span>
+                            <span id="ocr-percent-text">0%</span>
+                        </div>
+                        <div class="progress-track">
+                            <div id="ocr-progress-fill" class="progress-fill"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Algılanan Metin ve Anında Çeviri Kartı -->
+                <div id="ocr-result-card" class="card hidden">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                        <span id="ui-ocr-detected-label" class="section-label">Algılanan Metin (Düzenlenebilir)</span>
+                        <button type="button" id="ocr-retranslate-btn" class="primary-btn" style="padding:6px 12px;font-size:12px;">
+                            <span id="ui-ocr-translate-btn">Çevir</span>
+                            <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                        </button>
+                    </div>
+                    <textarea id="ocr-extracted-text" class="text-input-area" style="min-height:74px;border:1px solid var(--border-color);border-radius:12px;padding:8px;margin-top:8px;font-size:14px;"></textarea>
+
+                    <div id="ocr-translation-output" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border-color);">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                            <span class="section-label">Çeviri Sonucu</span>
+                            <div style="display:flex;gap:6px;">
+                                <button type="button" id="ocr-speak-btn" class="icon-btn" title="Dinle">
+                                    <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                                </button>
+                                <button type="button" id="ocr-open-main-btn" class="secondary-btn" style="padding:5px 10px;font-size:11px;">Detaylı Aç</button>
+                            </div>
+                        </div>
+                        <p id="ocr-translated-main" style="margin:8px 0 4px;font-size:18px;font-weight:800;"></p>
+                        <div id="ocr-all-meanings" class="all-meanings-list"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. BÖLÜM: FAVORİLER & FLASHCARD -->
+            <section id="section-favorites" class="tab-section hidden" style="display:flex;flex-direction:column;gap:12px;">
+                <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                    <div>
+                        <h2 id="ui-fav-title" style="margin:0;font-size:16px;font-weight:800;">Favorilerim</h2>
+                        <p id="ui-fav-sub" style="margin:2px 0 0;font-size:12px;color:var(--text-muted);">Kelimeleri kaydedin ve kartlarla çalışın</p>
+                    </div>
+                    <button type="button" id="toggle-flashcard-btn" class="primary-btn" style="padding:8px 13px;font-size:12px;">
+                        <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><rect x="2" y="4" width="16" height="16" rx="2"/><path d="M6 2h14a2 2 0 0 1 2 2v14"/></svg>
+                        <span id="ui-flashcard-mode-label">Kart Modu</span>
+                    </button>
+                </div>
+
+                <div id="flashcard-panel" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:0 4px;">
+                        <span id="flashcard-counter" style="font-size:12px;font-weight:700;color:var(--text-muted);">1 / 1</span>
+                        <button type="button" id="flashcard-shuffle-btn" class="secondary-btn" style="padding:5px 10px;font-size:11px;">
+                            <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+                            <span>Karıştır</span>
+                        </button>
+                    </div>
+
+                    <div id="flashcard-scene" class="flashcard-scene" title="Çevirmek için dokunun">
+                        <div id="flashcard-inner" class="flashcard-inner">
+                            <div class="flashcard-face">
+                                <span id="fc-front-pair" class="section-label">EN → TR</span>
+                                <h3 id="fc-front-word" style="margin:10px 0 6px;font-size:24px;font-weight:800;"></h3>
+                                <p id="fc-front-phonetic" style="margin:0;font-size:13px;font-weight:600;color:var(--accent-text);"></p>
+                                <span id="ui-fc-tap-hint" style="margin-top:16px;font-size:11px;color:var(--text-muted);">Tüm anlamları görmek için karta dokunun</span>
+                            </div>
+                            <div class="flashcard-face flashcard-back">
+                                <span id="ui-fc-meaning-tag" class="section-label">TÜM ANLAMLARI</span>
+                                <h3 id="fc-back-meaning" style="margin:8px 0 4px;font-size:20px;font-weight:800;"></h3>
+                                <p id="fc-back-alts" style="margin:0 0 8px;font-size:12px;color:var(--text-muted);"></p>
+                                <p id="fc-back-example" style="margin:0;font-size:12px;font-style:italic;color:var(--accent-text);"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+                        <button type="button" id="fc-prev-btn" class="secondary-btn">← Önceki</button>
+                        <button type="button" id="fc-speak-btn" class="secondary-btn">
+                            <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                            <span>Dinle</span>
+                        </button>
+                        <button type="button" id="fc-next-btn" class="secondary-btn">Sonraki →</button>
+                    </div>
+                </div>
+
+                <div id="favorites-list-container" style="display:flex;flex-direction:column;gap:8px;"></div>
+            </section>
+
+            <!-- 4. BÖLÜM: AYARLAR -->
+            <section id="section-settings" class="tab-section hidden" style="display:flex;flex-direction:column;gap:12px;">
+                <div class="card">
+                    <h3 id="ui-set-lang-title" style="margin:0;font-size:15px;font-weight:800;">1. Uygulama Dili</h3>
+                    <p id="ui-set-lang-desc" style="margin:3px 0 0;font-size:12px;color:var(--text-muted);">Arayüz dilini seçin</p>
+                    <div class="option-grid-2">
+                        <button type="button" class="choice-btn ui-lang-choice" data-lang="tr">
+                            <span class="flag-badge"><svg viewBox="0 0 30 20" width="22" height="15"><rect width="30" height="20" fill="#E30A17"/><circle cx="12" cy="10" r="5" fill="#fff"/><circle cx="13.3" cy="10" r="4" fill="#E30A17"/><polygon points="17.5,10 19.3,10.6 18.2,9.1 18.2,10.9 19.3,9.4" fill="#fff"/></svg></span>
+                            <span>Türkçe</span>
+                        </button>
+                        <button type="button" class="choice-btn ui-lang-choice" data-lang="en">
+                            <span class="flag-badge"><svg viewBox="0 0 30 20" width="22" height="15"><rect width="30" height="20" fill="#012169"/><path d="M0,0 L30,20 M30,0 L0,20" stroke="#fff" stroke-width="3.5"/><path d="M15,0 V20 M0,10 H30" stroke="#fff" stroke-width="5"/><path d="M15,0 V20 M0,10 H30" stroke="#C8102E" stroke-width="3"/></svg></span>
+                            <span>İngilizce</span>
+                        </button>
+                        <button type="button" class="choice-btn ui-lang-choice" data-lang="de">
+                            <span class="flag-badge"><svg viewBox="0 0 30 20" width="22" height="15"><rect width="30" height="6.7" y="0" fill="#000"/><rect width="30" height="6.7" y="6.7" fill="#DD0000"/><rect width="30" height="6.7" y="13.3" fill="#FFCE00"/></svg></span>
+                            <span>Almanca</span>
+                        </button>
+                        <button type="button" class="choice-btn ui-lang-choice" data-lang="fr">
+                            <span class="flag-badge"><svg viewBox="0 0 30 20" width="22" height="15"><rect width="10" height="20" x="0" fill="#002395"/><rect width="10" height="20" x="10" fill="#fff"/><rect width="10" height="20" x="20" fill="#ED2939"/></svg></span>
+                            <span>Fransızca</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 id="ui-set-theme-title" style="margin:0;font-size:15px;font-weight:800;">2. Tema</h3>
+                    <p id="ui-set-theme-desc" style="margin:3px 0 0;font-size:12px;color:var(--text-muted);">Koyu mod, açık mod veya sistem</p>
+                    <div class="option-grid-3">
+                        <button type="button" class="choice-btn theme-choice" data-theme="dark">
+                            <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                            <span id="ui-theme-dark">Koyu mod</span>
+                        </button>
+                        <button type="button" class="choice-btn theme-choice" data-theme="light">
+                            <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                            <span id="ui-theme-light">Açık mod</span>
+                        </button>
+                        <button type="button" class="choice-btn theme-choice" data-theme="system">
+                            <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                            <span id="ui-theme-system">Sistem</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 id="ui-set-license-title" style="margin:0;font-size:15px;font-weight:800;">3. Kaynak ve Lisanslar</h3>
+                    <p id="ui-set-license-body" style="margin:8px 0 0;font-size:12px;line-height:1.55;color:var(--text-muted);">
+                        Çeviri ve çoklu anlam eşleştirmeleri için <strong>MyMemory Translation API</strong> (Translated.net) ve çok anlamlı sözlük veritabanı; kamera ile metin tanıma (OCR) için <strong>Tesseract.js</strong> (ön-işlemeli görüntü filtreli); sesli telaffuz için Web Speech API kullanılmaktadır.
+                    </p>
+                </div>
+            </section>
+        </main>
+
+        <!-- Alt Bilgi Notu -->
+        <div class="api-credit-strip">
+            <span id="ui-footer-credit" class="api-credit-pill">MyMemory API & Tesseract OCR kullanılır</span>
+        </div>
+
+        <!-- Alt Navigasyon (Kamera sadece buradaki sekmeden açılır) -->
+        <nav id="bottom-nav" class="bottom-nav" aria-label="Ana Menü">
+            <button type="button" class="nav-tab-btn active" data-tab="translate">
+                <svg class="svg-ico" viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+                <span id="ui-nav-translate">Çeviri</span>
+            </button>
+            <button type="button" class="nav-tab-btn" data-tab="camera">
+                <span class="nav-camera-pill">
+                    <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                </span>
+                <span id="ui-nav-camera">Kamera</span>
+            </button>
+            <button type="button" class="nav-tab-btn" data-tab="favorites">
+                <svg class="svg-ico" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <span id="ui-nav-favorites">Favoriler</span>
+            </button>
+            <button type="button" class="nav-tab-btn" data-tab="settings">
+                <svg class="svg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span id="ui-nav-settings">Ayarlar</span>
+            </button>
+        </nav>
+
+        <!-- Kelime Detay Modalı -->
+        <div id="word-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+            <div class="modal-sheet">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <span id="modal-pair-badge" class="section-label">EN → TR</span>
+                    <button type="button" id="close-modal-btn" class="icon-btn" aria-label="Kapat">
+                        <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </div>
+
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;">
+                    <h3 id="modal-source-word" style="margin:0;font-size:22px;font-weight:800;"></h3>
+                    <button type="button" id="modal-speak-btn" class="icon-btn" title="Sesli Dinle">
+                        <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                    </button>
+                </div>
+                <p id="modal-phonetic-text" style="margin:4px 0 0;font-size:13px;font-weight:600;color:var(--accent-text);"></p>
+
+                <div class="example-box" style="margin-top:12px;">
+                    <span id="ui-modal-meaning-label" class="section-label">Tüm Anlamları ve Örnekleri</span>
+                    <p id="modal-target-word" style="margin:6px 0 8px;font-size:18px;font-weight:800;"></p>
+                    <div id="modal-alts-list" class="all-meanings-list"></div>
+                </div>
+
+                <div class="example-box" style="margin-top:10px;">
+                    <span id="ui-modal-example-label" class="section-label">Bağlam Örnek Cümlesi</span>
+                    <p id="modal-example-src" style="margin:6px 0 2px;font-size:13px;font-weight:700;"></p>
+                    <p id="modal-example-trg" style="margin:0;font-size:12px;color:var(--text-muted);font-style:italic;"></p>
+                </div>
+
+                <div style="display:flex;gap:8px;margin-top:14px;">
+                    <button type="button" id="modal-fav-btn" class="primary-btn" style="flex:1;background-color:var(--amber);color:#0f172a;">
+                        <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        <span id="modal-fav-label">Favorilere Ekle</span>
+                    </button>
+                    <button type="button" id="modal-to-translate-btn" class="secondary-btn">Çeviride Aç</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bildirim Toast -->
+        <div id="toast-box" class="toast-box hidden"></div>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            // -----------------------------------------------------------------
+            // 1. ÇOK ANLAMLI KELİME VERİTABANI (HER ANLAM İÇİN FARKLI TİPTE ÖRNEKLER)
+            // -----------------------------------------------------------------
+            const POLYSEMY_DB = {
+                "en:book": {
+                    phonetic: "[buk]",
+                    sourceEx: "Did you pack the guide book after we booked the flight?",
+                    senses: {
+                        tr: [
+                            { term: "Kitap", pos: "İsim", exSrc: "Which mystery book are you reading on the train?", exTrg: "Trende hangi polisiye kitabı okuyorsun?" },
+                            { term: "Rezervasyon yapmak / Yer ayırtmak", pos: "Fiil", exSrc: "Please book two window seats before Friday.", exTrg: "Lütfen cumadan önce iki pencere kenarı koltuk ayırt." },
+                            { term: "Kayıt defteri / Hesap defteri", pos: "İsim", exSrc: "Every expense must be written in the ledger book.", exTrg: "Her harcama hesap defterine yazılmalıdır." }
+                        ],
+                        de: [
+                            { term: "Buch", pos: "Nomen", exSrc: "Welches Buch liest du gerade im Zug?", exTrg: "Şu an trende hangi kitabı okuyorsun?" },
+                            { term: "Buchen / Reservieren", pos: "Verb", exSrc: "Können wir das Hotel online buchen?", exTrg: "Oteli çevrimiçi ayırtabilir miyiz?" }
+                        ],
+                        fr: [
+                            { term: "Livre", pos: "Nom", exSrc: "Quel livre lis-tu pendant le voyage ?", exTrg: "Yolculuk sırasında hangi kitabı okuyorsun?" },
+                            { term: "Réserver", pos: "Verbe", exSrc: "Il faut réserver nos billets à l'avance.", exTrg: "Biletlerimizi önceden ayırtmalıyız." }
+                        ]
+                    }
+                },
+                "en:run": {
+                    phonetic: "[ran]",
+                    sourceEx: "She runs five kilometers before running her design studio.",
+                    senses: {
+                        tr: [
+                            { term: "Koşmak", pos: "Fiil", exSrc: "How fast can you run in the rain?", exTrg: "Yağmurda ne kadar hızlı koşabilirsin?" },
+                            { term: "İşletmek / Yönetmek", pos: "Fiil", exSrc: "My aunt runs a cozy bookshop near the harbor.", exTrg: "Teyzem liman yakınında şirin bir kitapçı işletiyor." },
+                            { term: "Çalışmak (program / cihaz)", pos: "Fiil", exSrc: "Does this software run without an internet connection?", exTrg: "Bu yazılım internet bağlantısı olmadan çalışır mı?" },
+                            { term: "Koşu / Tur", pos: "İsim", exSrc: "After a short morning run, we had breakfast.", exTrg: "Kısa bir sabah koşusundan sonra kahvaltı yaptık." }
+                        ],
+                        de: [
+                            { term: "Laufen / Rennen", pos: "Verb", exSrc: "Warum rennt der Hund so schnell über die Wiese?", exTrg: "Köpek çimenlikte neden bu kadar hızlı koşuyor?" },
+                            { term: "Leiten / Betreiben", pos: "Verb", exSrc: "Er betreibt seit zehn Jahren ein eigenes Café.", exTrg: "On yıldır kendi kafesini işletiyor." }
+                        ],
+                        fr: [
+                            { term: "Courir", pos: "Verbe", exSrc: "Pourquoi cours-tu si vite ce matin ?", exTrg: "Bu sabah neden bu kadar hızlı koşuyorsun?" },
+                            { term: "Diriger / Gérer", pos: "Verbe", exSrc: "Elle dirige une équipe de douze ingénieurs.", exTrg: "On iki mühendisten oluşan bir ekibi yönetiyor." }
+                        ]
+                    }
+                },
+                "en:light": {
+                    phonetic: "[layt]",
+                    sourceEx: "Carry the light bag and switch on the hallway light.",
+                    senses: {
+                        tr: [
+                            { term: "Işık / Aydınlık", pos: "İsim", exSrc: "Could you dim the ceiling light a little?", exTrg: "Tavan ışığını biraz kısabilir misin?" },
+                            { term: "Hafif (ağırlığı az)", pos: "Sıfat", exSrc: "Aluminum is a remarkably light yet strong metal.", exTrg: "Alüminyum şaşırtıcı derecede hafif ama dayanıklı bir metaldir." },
+                            { term: "Açık (renk tonu)", pos: "Sıfat", exSrc: "They painted the bedroom walls light green.", exTrg: "Yatak odası duvarlarını açık yeşile boyadılar." },
+                            { term: "Yakmak / Tutuşturmak", pos: "Fiil", exSrc: "Let's light the campfire before sunset.", exTrg: "Gün batımından önce kamp ateşini yakalım." }
+                        ],
+                        de: [
+                            { term: "Licht", pos: "Nomen", exSrc: "Mach bitte das Licht in der Küche aus.", exTrg: "Lütfen mutfaktaki ışığı kapat." },
+                            { term: "Leicht", pos: "Adjektiv", exSrc: "Dieser Koffer ist federleicht.", exTrg: "Bu bavul tüy gibi hafif." }
+                        ],
+                        fr: [
+                            { term: "Lumière", pos: "Nom", exSrc: "Éteins la lumière en sortant de la pièce.", exTrg: "Odadan çıkarken ışığı söndür." },
+                            { term: "Léger", pos: "Adjectif", exSrc: "Ce manteau est très léger mais chaud.", exTrg: "Bu kaban çok hafif ama sıcak tutuyor." }
+                        ]
+                    }
+                },
+                "en:bank": {
+                    phonetic: "[benk]",
+                    sourceEx: "Walk along the river bank to reach the central bank.",
+                    senses: {
+                        tr: [
+                            { term: "Banka (finans kurumu)", pos: "İsim", exSrc: "What time does the local bank close on Fridays?", exTrg: "Yerel banka cuma günleri saat kaçta kapanıyor?" },
+                            { term: "Nehir kıyısı / Yamaç", pos: "İsim", exSrc: "We pitched our tent on the grassy river bank.", exTrg: "Çadırımızı çimenlik nehir kıyısına kurduk." },
+                            { term: "Küme / Yığın", pos: "İsim", exSrc: "A dense bank of fog rolled over the bridge.", exTrg: "Yoğun bir sis bulutu köprünün üzerine çöktü." }
+                        ],
+                        de: [
+                            { term: "Bank (Geldinstitut)", pos: "Nomen", exSrc: "Wann öffnet die Bank morgen früh?", exTrg: "Banka yarın sabah saat kaçta açılıyor?" },
+                            { term: "Ufer", pos: "Nomen", exSrc: "Enten schwimmen am Ufer entlang.", exTrg: "Ördekler kıyı boyunca yüzüyor." }
+                        ],
+                        fr: [
+                            { term: "Banque", pos: "Nom", exSrc: "À quelle heure ferme la banque aujourd'hui ?", exTrg: "Banka bugün saat kaçta kapanıyor?" },
+                            { term: "Rive / Berge", pos: "Nom", exSrc: "Les pêcheurs attendent sur la rive.", exTrg: "Balıkçılar kıyıda bekliyor." }
+                        ]
+                    }
+                },
+                "tr:yüz": {
+                    phonetic: "[yüz]",
+                    sourceEx: "Denizde yüz, yüz adım say ve yüzünü kurula.",
+                    senses: {
+                        en: [
+                            { term: "Face", pos: "Noun", exSrc: "Why does your face look so surprised?", exTrg: "Yüzün neden bu kadar şaşkın görünüyor?" },
+                            { term: "Hundred (100)", pos: "Number", exSrc: "Nearly one hundred guests attended the concert.", exTrg: "Konsere yaklaşık yüz davetli katıldı." },
+                            { term: "Swim", pos: "Verb", exSrc: "Can you swim across the bay without stopping?", exTrg: "Koyun karşısına durmadan yüzebilir misin?" },
+                            { term: "Surface / Side", pos: "Noun", exSrc: "Do not scratch the polished surface of the wood.", exTrg: "Ahşabın cilalı yüzünü çizme." }
+                        ],
+                        de: [
+                            { term: "Gesicht", pos: "Nomen", exSrc: "Er wusch sich nach dem Sport das Gesicht.", exTrg: "Spordan sonra yüzünü yıkadı." },
+                            { term: "Hundert (100)", pos: "Zahl", exSrc: "In der Kiste liegen genau hundert Äpfel.", exTrg: "Sandıkta tam yüz elma var." },
+                            { term: "Schwimmen", pos: "Verb", exSrc: "Im Sommer schwimmen wir jeden Tag im See.", exTrg: "Yazın her gün gölde yüzeriz." }
+                        ],
+                        fr: [
+                            { term: "Visage", pos: "Nom", exSrc: "Un grand sourire illuminait son visage.", exTrg: "Geniş bir gülümseme yüzünü aydınlatıyordu." },
+                            { term: "Cent (100)", pos: "Nombre", exSrc: "Ce train roule à plus de cent kilomètres-heure.", exTrg: "Bu tren saatte yüz kilometreden hızlı gidiyor." },
+                            { term: "Nager", pos: "Verbe", exSrc: "Sais-tu nager en eau profonde ?", exTrg: "Derin suda yüzmeyi biliyor musun?" }
+                        ]
+                    }
+                },
+                "tr:yol": {
+                    phonetic: "[yol]",
+                    sourceEx: "Bu dağ yolunda yürürken yabani otları yolma.",
+                    senses: {
+                        en: [
+                            { term: "Road / Path / Route", pos: "Noun", exSrc: "Is the mountain road open after the snowfall?", exTrg: "Kar yağışından sonra dağ yolu açık mı?" },
+                            { term: "Way / Method", pos: "Noun", exSrc: "There must be a simpler way to fix this bug.", exTrg: "Bu hatayı düzeltmenin daha basit bir yolu olmalı." },
+                            { term: "Pluck / Pull out", pos: "Verb", exSrc: "Please do not pluck the wildflowers in the meadow.", exTrg: "Lütfen çayırdaki kır çiçeklerini yolma." }
+                        ],
+                        de: [
+                            { term: "Weg / Straße", pos: "Nomen", exSrc: "Welcher Weg führt am schnellsten zum Hafen?", exTrg: "Hangi yol limana en hızlı şekilde çıkar?" },
+                            { term: "Methode / Weise", pos: "Nomen", exSrc: "Das ist eine kluge Art, das Problem zu lösen.", exTrg: "Bu, sorunu çözmenin akıllıca bir yolu." }
+                        ],
+                        fr: [
+                            { term: "Route / Chemin", pos: "Nom", exSrc: "Attention, cette route de montagne est étroite.", exTrg: "Dikkat et, bu dağ yolu dardır." },
+                            { term: "Moyen / Méthode", pos: "Nom", exSrc: "Quel est le meilleur moyen de mémoriser ces mots ?", exTrg: "Bu kelimeleri ezberlemenin en iyi yolu nedir?" }
+                        ]
+                    }
+                },
+                "de:schloss": {
+                    phonetic: "[şlos]",
+                    sourceEx: "Das alte Schloss hat ein schweres Eisenschloss.",
+                    senses: {
+                        tr: [
+                            { term: "Şato / Saray", pos: "İsim", exSrc: "Wann wurde dieses berühmte Schloss gebaut?", exTrg: "Bu ünlü şato ne zaman inşa edildi?" },
+                            { term: "Kilit", pos: "İsim", exSrc: "Vergiss nicht, das Schloss zweimal abzuschließen.", exTrg: "Kilidi iki kez çevirmeyi unutma." }
+                        ],
+                        en: [
+                            { term: "Castle / Palace", pos: "Noun", exSrc: "Tourists love taking photos of the hilltop castle.", exTrg: "Turistler tepedeki şatonun fotoğrafını çekmeye bayılıyor." },
+                            { term: "Lock", pos: "Noun", exSrc: "The old bicycle lock was rusted shut.", exTrg: "Eski bisiklet kilidi paslanıp sıkışmıştı." }
+                        ],
+                        fr: [
+                            { term: "Château", pos: "Nom", exSrc: "Le château est entouré d'un grand parc.", exTrg: "Şato büyük bir parkla çevrili." },
+                            { term: "Serrure", pos: "Nom", exSrc: "La clé tourne difficilement dans la serrure.", exTrg: "Anahtar kilidin içinde zor dönüyor." }
+                        ]
+                    }
+                },
+                "fr:avocat": {
+                    phonetic: "[a-vo-ka]",
+                    sourceEx: "L'avocat prépare une salade d'avocat.",
+                    senses: {
+                        tr: [
+                            { term: "Avukat", pos: "İsim", exSrc: "L'avocat a défendu son client avec brio.", exTrg: "Avukat müvekkilini ustalıkla savundu." },
+                            { term: "Avokado", pos: "İsim", exSrc: "Cet avocat est bien mûr pour le guacamole.", exTrg: "Bu avokado sos yapmak için tam olgunlaşmış." }
+                        ],
+                        en: [
+                            { term: "Lawyer", pos: "Noun", exSrc: "Have you spoken to your lawyer yet?", exTrg: "Avukatınla henüz konuştun mu?" },
+                            { term: "Avocado", pos: "Noun", exSrc: "Slice the ripe avocado onto the toast.", exTrg: "Olgun avokadoyu kızarmış ekmeğin üzerine dilimle." }
+                        ],
+                        de: [
+                            { term: "Anwalt", pos: "Nomen", exSrc: "Mein Anwalt prüft heute die Dokumente.", exTrg: "Avukatım bugün belgeleri inceliyor." },
+                            { term: "Avocado", pos: "Nomen", exSrc: "Magst du lieber Avocado oder Tomate?", exTrg: "Avokadoyu mu yoksa domatesi mi daha çok seversin?" }
+                        ]
+                    }
+                }
+            };
+
+            // -----------------------------------------------------------------
+            // 2. ARAYÜZ ÇEVİRİ METİNLERİ (TR, EN, DE, FR)
+            // -----------------------------------------------------------------
+            const I18N = {
+                tr: {
+                    sub: "Çok Dilli Çeviri & Kamera OCR",
+                    navTranslate: "Çeviri",
+                    navCamera: "Kamera",
+                    navFavorites: "Favoriler",
+                    navSettings: "Ayarlar",
+                    placeholder: "Kelime veya cümle yazın...",
+                    translateBtn: "Çevir",
+                    phoneticLabel: "Harflerle Okunuş:",
+                    meaningsLabel: "Tüm Anlamlar ve Karşılıklar",
+                    exampleLabel: "Bağlam Örnek Cümlesi",
+                    singleMeaningNote: "Tek ana anlam veya cümle çevirisi bulundu.",
+                    multiMeaningNote: "Kelimenin bulunan tüm anlamları ve farklı türde örnek cümleleri aşağıda listelendi.",
+                    camTitle: "Kamera ile Metin Çeviri",
+                    camSub: "Metni kamerayla çekin veya fotoğraf yükleyin",
+                    camPlaceholder: "Kamerayı başlatın veya cihazınızdan yazılı bir fotoğraf seçin",
+                    camStart: "Kamerayı Aç",
+                    camCapture: "Çek & Oku",
+                    camUpload: "Fotoğraf Seç",
+                    ocrDetected: "Algılanan Metin (Düzenlenebilir)",
+                    ocrTranslateBtn: "Çevir",
+                    favTitle: "Favorilerim",
+                    favSub: "Kelimeleri kaydedin ve kartlarla çalışın",
+                    flashcardMode: "Kart Modu",
+                    listMode: "Liste Modu",
+                    fcTapHint: "Tüm anlamları görmek için karta dokunun",
+                    fcMeaningTag: "TÜM ANLAMLARI",
+                    favEmptyTitle: "Henüz favori kelime yok",
+                    favEmptyDesc: "Çeviri bölümünden yıldız simgesine dokunarak kelime ekleyebilirsiniz.",
+                    setLangTitle: "1. Uygulama Dili",
+                    setLangDesc: "Arayüz dilini seçin",
+                    setThemeTitle: "2. Tema",
+                    setThemeDesc: "Koyu mod, açık mod veya sistem",
+                    themeDark: "Koyu mod",
+                    themeLight: "Açık mod",
+                    themeSystem: "Sistem",
+                    setLicenseTitle: "3. Kaynak ve Lisanslar",
+                    setLicenseBody: "Çeviri ve çoklu anlam eşleştirmeleri için MyMemory Translation API ve çok anlamlı kelime sözlüğü; kamera ile metin tanıma (OCR) için ön-işlemeli Tesseract.js; sesli telaffuz için Web Speech API kullanılır.",
+                    footerCredit: "MyMemory API & Tesseract OCR kullanılır",
+                    modalMeaningLabel: "Tüm Anlamları ve Örnekleri",
+                    modalExampleLabel: "Bağlam Örnek Cümlesi",
+                    favAdd: "Favorilere Ekle",
+                    favRemove: "Favoriden Çıkar",
+                    toastCopied: "Çeviri kopyalandı",
+                    toastFavAdded: "Favorilere eklendi",
+                    toastFavRemoved: "Favorilerden çıkarıldı",
+                    toastEnterText: "Lütfen çevrilecek bir kelime veya cümle yazın.",
+                    loadingApi: "Tüm anlamlar ve örnek cümleler getiriliyor...",
+                    apiSuccessNotice: "Çeviri tamamlandı.",
+                    langNames: { tr: "Türkçe", en: "İngilizce", de: "Almanca", fr: "Fransızca" }
+                },
+                en: {
+                    sub: "Multilingual Translator & Camera OCR",
+                    navTranslate: "Translate",
+                    navCamera: "Camera",
+                    navFavorites: "Favorites",
+                    navSettings: "Settings",
+                    placeholder: "Type a word or sentence...",
+                    translateBtn: "Translate",
+                    phoneticLabel: "Phonetic Spelling:",
+                    meaningsLabel: "All Meanings & Equivalents",
+                    exampleLabel: "Context Example Sentence",
+                    singleMeaningNote: "Single main meaning or sentence translation found.",
+                    multiMeaningNote: "All discovered meanings and varied example sentences are listed below.",
+                    camTitle: "Camera Text Translator",
+                    camSub: "Capture printed text with camera or upload a photo",
+                    camPlaceholder: "Start the camera or pick a photo containing text",
+                    camStart: "Open Camera",
+                    camCapture: "Capture & Read",
+                    camUpload: "Choose Photo",
+                    ocrDetected: "Detected Text (Editable)",
+                    ocrTranslateBtn: "Translate",
+                    favTitle: "My Favorites",
+                    favSub: "Save words and study with flashcards",
+                    flashcardMode: "Card Mode",
+                    listMode: "List Mode",
+                    fcTapHint: "Tap card to reveal all meanings",
+                    fcMeaningTag: "ALL MEANINGS",
+                    favEmptyTitle: "No favorite words yet",
+                    favEmptyDesc: "Tap the star icon in Translate to save words.",
+                    setLangTitle: "1. App Language",
+                    setLangDesc: "Choose interface language",
+                    setThemeTitle: "2. Theme",
+                    setThemeDesc: "Dark mode, light mode, or system",
+                    themeDark: "Dark mode",
+                    themeLight: "Light mode",
+                    themeSystem: "System",
+                    setLicenseTitle: "3. Sources & Licenses",
+                    setLicenseBody: "Translations use MyMemory Translation API and our polysemy database; Camera OCR uses preprocessed Tesseract.js; speech uses Web Speech API.",
+                    footerCredit: "MyMemory API & Tesseract OCR kullanılır",
+                    modalMeaningLabel: "All Meanings & Examples",
+                    modalExampleLabel: "Context Example Sentence",
+                    favAdd: "Add to Favorites",
+                    favRemove: "Remove Favorite",
+                    toastCopied: "Translation copied",
+                    toastFavAdded: "Added to favorites",
+                    toastFavRemoved: "Removed from favorites",
+                    toastEnterText: "Please enter a word or sentence to translate.",
+                    loadingApi: "Fetching all meanings and example sentences...",
+                    apiSuccessNotice: "Translation completed.",
+                    langNames: { tr: "Turkish", en: "English", de: "German", fr: "French" }
+                },
+                de: {
+                    sub: "Mehrsprachiger Übersetzer & Kamera-OCR",
+                    navTranslate: "Übersetzung",
+                    navCamera: "Kamera",
+                    navFavorites: "Favoriten",
+                    navSettings: "Einstellungen",
+                    placeholder: "Wort oder Satz eingeben...",
+                    translateBtn: "Übersetzen",
+                    phoneticLabel: "Lautschrift:",
+                    meaningsLabel: "Alle Bedeutungen & Entsprechungen",
+                    exampleLabel: "Kontext-Beispielsatz",
+                    singleMeaningNote: "Einzelne Hauptbedeutung erkannt.",
+                    multiMeaningNote: "Alle gefundenen Bedeutungen und abwechslungsreichen Beispielsätze sind unten aufgeführt.",
+                    camTitle: "Kamera-Textübersetzer",
+                    camSub: "Text mit der Kamera aufnehmen oder Foto hochladen",
+                    camPlaceholder: "Kamera starten oder ein Foto mit Text auswählen",
+                    camStart: "Kamera öffnen",
+                    camCapture: "Aufnehmen & Lesen",
+                    camUpload: "Foto wählen",
+                    ocrDetected: "Erkannter Text (Bearbeitbar)",
+                    ocrTranslateBtn: "Übersetzen",
+                    favTitle: "Meine Favoriten",
+                    favSub: "Wörter speichern und mit Lernkarten üben",
+                    flashcardMode: "Kartenmodus",
+                    listMode: "Listenmodus",
+                    fcTapHint: "Karte antippen für alle Bedeutungen",
+                    fcMeaningTag: "ALLE BEDEUTUNGEN",
+                    favEmptyTitle: "Noch keine Favoriten",
+                    favEmptyDesc: "Tippen Sie auf den Stern, um Wörter zu speichern.",
+                    setLangTitle: "1. App-Sprache",
+                    setLangDesc: "Oberflächensprache wählen",
+                    setThemeTitle: "2. Design / Thema",
+                    setThemeDesc: "Dunkelmodus, Hellmodus oder System",
+                    themeDark: "Dunkelmodus",
+                    themeLight: "Hellmodus",
+                    themeSystem: "System",
+                    setLicenseTitle: "3. Quellen & Lizenzen",
+                    setLicenseBody: "Übersetzungen nutzen MyMemory Translation API; Kamera-OCR nutzt Tesseract.js; Sprachausgabe nutzt Web Speech API.",
+                    footerCredit: "MyMemory API & Tesseract OCR kullanılır",
+                    modalMeaningLabel: "Alle Bedeutungen & Beispiele",
+                    modalExampleLabel: "Kontext-Beispielsatz",
+                    favAdd: "Zu Favoriten",
+                    favRemove: "Aus Favoriten entfernen",
+                    toastCopied: "Übersetzung kopiert",
+                    toastFavAdded: "Zu Favoriten hinzugefügt",
+                    toastFavRemoved: "Aus Favoriten entfernt",
+                    toastEnterText: "Bitte ein Wort oder einen Satz eingeben.",
+                    loadingApi: "Alle Bedeutungen und Beispielsätze werden geladen...",
+                    apiSuccessNotice: "Übersetzung abgeschlossen.",
+                    langNames: { tr: "Türkisch", en: "Englisch", de: "Deutsch", fr: "Französisch" }
+                },
+                fr: {
+                    sub: "Traducteur Multilingue & Caméra OCR",
+                    navTranslate: "Traduction",
+                    navCamera: "Caméra",
+                    navFavorites: "Favoris",
+                    navSettings: "Paramètres",
+                    placeholder: "Écrivez un mot ou une phrase...",
+                    translateBtn: "Traduire",
+                    phoneticLabel: "Prononciation :",
+                    meaningsLabel: "Tous les sens et équivalents",
+                    exampleLabel: "Phrase d'exemple en contexte",
+                    singleMeaningNote: "Sens principal unique détecté.",
+                    multiMeaningNote: "Tous les sens trouvés et leurs phrases variées sont listés ci-dessous.",
+                    camTitle: "Traduction par Caméra",
+                    camSub: "Photographiez un texte ou importez une image",
+                    camPlaceholder: "Ouvrez la caméra ou choisissez une photo avec du texte",
+                    camStart: "Ouvrir la caméra",
+                    camCapture: "Capturer & Lire",
+                    camUpload: "Choisir une photo",
+                    ocrDetected: "Texte détecté (Modifiable)",
+                    ocrTranslateBtn: "Traduire",
+                    favTitle: "Mes Favoris",
+                    favSub: "Enregistrez des mots et révisez avec des cartes",
+                    flashcardMode: "Mode Cartes",
+                    listMode: "Mode Liste",
+                    fcTapHint: "Touchez la carte pour voir tous les sens",
+                    fcMeaningTag: "TOUS LES SENS",
+                    favEmptyTitle: "Aucun favori pour le moment",
+                    favEmptyDesc: "Appuyez sur l'étoile pour enregistrer des mots.",
+                    setLangTitle: "1. Langue de l'application",
+                    setLangDesc: "Choisir la langue de l'interface",
+                    setThemeTitle: "2. Thème",
+                    setThemeDesc: "Mode sombre, mode clair ou système",
+                    themeDark: "Mode sombre",
+                    themeLight: "Mode clair",
+                    themeSystem: "Système",
+                    setLicenseTitle: "3. Sources et licences",
+                    setLicenseBody: "Les traductions utilisent MyMemory Translation API ; l'OCR caméra utilise Tesseract.js ; la synthèse vocale utilise Web Speech API.",
+                    footerCredit: "MyMemory API & Tesseract OCR kullanılır",
+                    modalMeaningLabel: "Tous les sens et exemples",
+                    modalExampleLabel: "Phrase d'exemple en contexte",
+                    favAdd: "Ajouter aux favoris",
+                    favRemove: "Retirer des favoris",
+                    toastCopied: "Traduction copiée",
+                    toastFavAdded: "Ajouté aux favoris",
+                    toastFavRemoved: "Retiré des favoris",
+                    toastEnterText: "Veuillez saisir un mot ou une phrase.",
+                    loadingApi: "Chargement de tous les sens et exemples...",
+                    apiSuccessNotice: "Traduction terminée.",
+                    langNames: { tr: "Turc", en: "Anglais", de: "Allemand", fr: "Français" }
+                }
+            };
+
+            // -----------------------------------------------------------------
+            // 3. KALICI DURUM (LOCALSTORAGE)
+            // -----------------------------------------------------------------
+            function safeGetStorage(key, fallback) {
+                try {
+                    const raw = window.localStorage.getItem(key);
+                    return raw ? JSON.parse(raw) : fallback;
+                } catch (_err) {
+                    return fallback;
+                }
+            }
+
+            function safeSetStorage(key, value) {
+                try {
+                    window.localStorage.setItem(key, JSON.stringify(value));
+                } catch (_err) {}
+            }
+
+            const state = {
+                activeTab: "translate",
+                uiLang: safeGetStorage("lugatul_ui_lang", "tr"),
+                theme: safeGetStorage("lugatul_theme", "light"),
+                favorites: safeGetStorage("lugatul_favorites", []),
+                history: safeGetStorage("lugatul_history", []),
+                currentTranslation: null,
+                modalItem: null,
+                flashcardMode: false,
+                flashcardIndex: 0,
+                cameraStream: null,
+                facingMode: "environment"
+            };
+
+            // -----------------------------------------------------------------
+            // 4. YARDIMCI FONKSİYONLAR: OKUNUŞ, ÇEŞİTLİ ÖRNEK CÜMLELER, SES, TOAST
+            // -----------------------------------------------------------------
+            function showToast(message) {
+                const toast = document.getElementById("toast-box");
+                if (!toast) return;
+                toast.textContent = message;
+                toast.classList.remove("hidden");
+                clearTimeout(window.__lugatulToastTimer);
+                window.__lugatulToastTimer = setTimeout(() => {
+                    toast.classList.add("hidden");
+                }, 2300);
+            }
+
+            function buildPhoneticSpelling(text, lang) {
+                const clean = String(text || "").trim();
+                if (!clean) return "";
+                const words = clean.split(/\s+/).slice(0, 7);
+                const spelled = words.map((word) => {
+                    let s = word.toLowerCase();
+                    if (lang === "en") {
+                        s = s
+                            .replace(/tion\b/g, "-şın")
+                            .replace(/sion\b/g, "-jın")
+                            .replace(/ough/g, "-o")
+                            .replace(/ph/g, "f")
+                            .replace(/th/g, "t")
+                            .replace(/sh/g, "ş")
+                            .replace(/ch/g, "ç")
+                            .replace(/wh/g, "v")
+                            .replace(/ee/g, "ii")
+                            .replace(/oo/g, "uu")
+                            .replace(/q/g, "k")
+                            .replace(/w/g, "v")
+                            .replace(/x/g, "ks");
+                    } else if (lang === "de") {
+                        s = s
+                            .replace(/sch/g, "ş")
+                            .replace(/tsch/g, "ç")
+                            .replace(/ch/g, "h")
+                            .replace(/ie/g, "ii")
+                            .replace(/ei/g, "ay")
+                            .replace(/eu|äu/g, "oy")
+                            .replace(/z/g, "ts")
+                            .replace(/v/g, "f")
+                            .replace(/w/g, "v")
+                            .replace(/ß/g, "s");
+                    } else if (lang === "fr") {
+                        s = s
+                            .replace(/eau/g, "o")
+                            .replace(/ou/g, "u")
+                            .replace(/oi/g, "ua")
+                            .replace(/ch/g, "ş")
+                            .replace(/gn/g, "ny")
+                            .replace(/qu/g, "k")
+                            .replace(/ç/g, "s")
+                            .replace(/é/g, "e")
+                            .replace(/è|ê/g, "e");
+                    }
+                    return s.replace(/^-+|-+$/g, "");
+                });
+                return "[" + spelled.join(" ") + "]";
+            }
+
+            // Farklı tipte (soru, diyalog, haber, günlük hayat, edebiyat) örnek cümleler üretir
+            function generateVariedSenseExamples(sourceWord, targetMeaning, srcLang, trgLang, variantIndex) {
+                const templates = {
+                    tr: [
+                        (w) => `Soru: Bu makalede "${w}" tam olarak hangi anlamda kullanılmış?`,
+                        (w) => `Günlük Diyalog: "Yarınki toplantıda '${w}' konusunu mutlaka netleştirelim."`,
+                        (w) => `Haber / Makale: Uzmanlar, "${w}" kavramının son yıllarda önem kazandığını vurguluyor.`,
+                        (w) => `Seyahat / Pratik: Yolculuk sırasında "${w}" ifadesini bilmek işinizi kolaylaştırır.`,
+                        (w) => `Edebi Anlatım: Eski defterin kenarına "${w}" kelimesi özenle not edilmişti.`,
+                        (w) => `Akademik / Teknik: Raporda "${w}" terimi ayrı bir başlık altında tanımlandı.`
+                    ],
+                    en: [
+                        (w) => `Question: Which exact sense of "${w}" did the author intend here?`,
+                        (w) => `Dialogue: "Let's make sure we clarify '${w}' during tomorrow's meeting."`,
+                        (w) => `News / Article: Specialists note that "${w}" has gained new relevance recently.`,
+                        (w) => `Travel / Practical: Knowing how to use "${w}" makes daily conversations smoother.`,
+                        (w) => `Narrative: On the margin of the old notebook, "${w}" was carefully underlined.`,
+                        (w) => `Technical / Report: The report defines "${w}" under a dedicated section.`
+                    ],
+                    de: [
+                        (w) => `Frage: In welcher genauen Bedeutung wird „${w}“ in diesem Artikel verwendet?`,
+                        (w) => `Dialog: „Lass uns morgen im Gespräch den Punkt ‚${w}‘ genau klären.“`,
+                        (w) => `Nachrichten: Fachleute betonen, dass „${w}“ in letzter Zeit wichtiger geworden ist.`,
+                        (w) => `Reise / Alltag: Auf Reisen hilft es sehr, den Ausdruck „${w}“ richtig zu nutzen.`,
+                        (w) => `Erzählung: Am Rand des alten Notizbuchs stand das Wort „${w}“ geschrieben.`,
+                        (w) => `Fachbericht: Im Bericht wird „${w}“ in einem eigenen Abschnitt erklärt.`
+                    ],
+                    fr: [
+                        (w) => `Question : Dans quel sens précis l'auteur emploie-t-il « ${w} » ici ?`,
+                        (w) => `Dialogue : « Clarifions la question de « ${w} » lors de la réunion de demain. »`,
+                        (w) => `Article : Les spécialistes soulignent que « ${w} » prend une importance nouvelle.`,
+                        (w) => `Voyage / Pratique : Savoir employer « ${w} » facilite les échanges au quotidien.`,
+                        (w) => `Récit : Dans la marge du vieux carnet, le mot « ${w} » était soigneusement noté.`,
+                        (w) => `Rapport : Le document définit « ${w} » dans une rubrique distincte.`
+                    ]
+                };
+
+                const seed = (variantIndex || 0) + sourceWord.length;
+                const idx = seed % 6;
+                const srcList = templates[srcLang] || templates.en;
+                const trgList = templates[trgLang] || templates.tr;
+                return {
+                    exSrc: srcList[idx](sourceWord),
+                    exTrg: trgList[idx](targetMeaning)
+                };
+            }
+
+            function speakUtterance(text, langCode) {
+                if (!text) return;
+                try {
+                    if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance === "function") {
+                        window.speechSynthesis.cancel();
+                        const utter = new SpeechSynthesisUtterance(text);
+                        const localeMap = { tr: "tr-TR", en: "en-US", de: "de-DE", fr: "fr-FR" };
+                        utter.lang = localeMap[langCode] || "en-US";
+                        utter.rate = 0.92;
+                        window.speechSynthesis.speak(utter);
+                    } else {
+                        showToast("Sesli okuma bu tarayıcıda desteklenmiyor.");
+                    }
+                } catch (_err) {
+                    showToast("Sesli okuma başlatılamadı.");
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // 5. ÇEVİRİ MOTORU (TÜM ANLAMLAR + FARKLI TİPTE ÖRNEK CÜMLELER)
+            // -----------------------------------------------------------------
+            async function fetchWiktionaryMeanings(word, srcLang) {
+                if (word.includes(" ") || word.length > 28) return [];
+                try {
+                    if (srcLang === "en") {
+                        const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word.toLowerCase())}`);
+                        if (!res.ok) return [];
+                        const json = await res.json();
+                        if (!Array.isArray(json) || !json[0] || !Array.isArray(json[0].meanings)) return [];
+
+                        const collected = [];
+                        for (const m of json[0].meanings) {
+                            const pos = m.partOfSpeech || "";
+                            if (Array.isArray(m.definitions)) {
+                                for (const d of m.definitions.slice(0, 2)) {
+                                    if (d.definition) {
+                                        collected.push({
+                                            enDef: d.definition,
+                                            pos: pos,
+                                            enEx: d.example || ""
+                                        });
+                                    }
+                                    if (collected.length >= 4) break;
+                                }
+                            }
+                            if (collected.length >= 4) break;
+                        }
+                        return collected;
+                    }
+                } catch (_e) {}
+                return [];
+            }
+
+            async function translateText(query, src, trg) {
+                const trimmed = query.trim();
+                const i18n = I18N[state.uiLang] || I18N.tr;
+                const key = `${src}:${trimmed.toLowerCase()}`;
+
+                if (src === trg) {
+                    const ex = generateVariedSenseExamples(trimmed, trimmed, src, trg, 0);
+                    return {
+                        id: `${src}-${trg}-${trimmed.toLowerCase()}`,
+                        srcLang: src,
+                        trgLang: trg,
+                        sourceWord: trimmed,
+                        targetWord: trimmed,
+                        phonetic: buildPhoneticSpelling(trimmed, trg),
+                        senses: [{ term: trimmed, pos: "Aynı Dil", exSrc: ex.exSrc, exTrg: ex.exTrg }],
+                        exampleSrc: ex.exSrc,
+                        exampleTrg: ex.exTrg,
+                        notice: i18n.singleMeaningNote
+                    };
+                }
+
+                const polyEntry = POLYSEMY_DB[key];
+                let senses = [];
+                let mainTarget = "";
+                let mainExampleSrc = "";
+                let mainExampleTrg = "";
+                let phonetic = "";
+
+                if (polyEntry && polyEntry.senses && Array.isArray(polyEntry.senses[trg])) {
+                    senses = polyEntry.senses[trg].map((s) => ({
+                        term: s.term,
+                        pos: s.pos || "Anlam",
+                        exSrc: s.exSrc,
+                        exTrg: s.exTrg
+                    }));
+                    mainTarget = senses.map((s) => s.term).join(" / ");
+                    mainExampleSrc = polyEntry.sourceEx || senses[0].exSrc;
+                    mainExampleTrg = senses[0].exTrg;
+                    phonetic = buildPhoneticSpelling(senses[0].term, trg);
+                }
+
+                try {
+                    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(trimmed)}&langpair=${encodeURIComponent(`${src}|${trg}`)}`;
+                    const resp = await fetch(url);
+                    if (resp.ok) {
+                        const data = await resp.json();
+                        const apiMain = data && data.responseData && typeof data.responseData.translatedText === "string"
+                            ? data.responseData.translatedText.trim()
+                            : "";
+
+                        const validApiMain =
+                            apiMain &&
+                            !apiMain.toUpperCase().includes("MYMEMORY WARNING") &&
+                            !apiMain.toUpperCase().includes("INVALID LANGUAGE PAIR");
+
+                        const seenTerms = new Set(senses.map((s) => s.term.toLowerCase()));
+
+                        if (validApiMain && !seenTerms.has(apiMain.toLowerCase())) {
+                            seenTerms.add(apiMain.toLowerCase());
+                            const ex = generateVariedSenseExamples(trimmed, apiMain, src, trg, senses.length);
+                            senses.unshift({
+                                term: apiMain,
+                                pos: "Ana Karşılık",
+                                exSrc: ex.exSrc,
+                                exTrg: ex.exTrg
+                            });
+                        }
+
+                        if (Array.isArray(data.matches)) {
+                            for (const match of data.matches) {
+                                const cand = match && typeof match.translation === "string" ? match.translation.trim() : "";
+                                if (
+                                    cand &&
+                                    !seenTerms.has(cand.toLowerCase()) &&
+                                    cand.toLowerCase() !== trimmed.toLowerCase() &&
+                                    cand.length <= 70 &&
+                                    !cand.toUpperCase().includes("MYMEMORY")
+                                ) {
+                                    seenTerms.add(cand.toLowerCase());
+                                    const ex = generateVariedSenseExamples(trimmed, cand, src, trg, senses.length);
+                                    senses.push({
+                                        term: cand,
+                                        pos: `Anlam ${senses.length + 1}`,
+                                        exSrc: ex.exSrc,
+                                        exTrg: ex.exTrg
+                                    });
+                                }
+                                if (senses.length >= 8) break;
+                            }
+                        }
+
+                        if (src === "en" && !trimmed.includes(" ") && senses.length < 4) {
+                            const extraDefs = await fetchWiktionaryMeanings(trimmed, src);
+                            for (const defItem of extraDefs) {
+                                if (senses.length >= 6) break;
+                                const shortLabel = defItem.enDef.split(/[.;,]/)[0].trim();
+                                if (shortLabel && !seenTerms.has(shortLabel.toLowerCase())) {
+                                    seenTerms.add(shortLabel.toLowerCase());
+                                    const fallbackEx = generateVariedSenseExamples(trimmed, shortLabel, src, trg, senses.length);
+                                    senses.push({
+                                        term: shortLabel,
+                                        pos: defItem.pos || "Tanım",
+                                        exSrc: defItem.enEx || fallbackEx.exSrc,
+                                        exTrg: `(${defItem.pos}) ${defItem.enDef}`
+                                    });
+                                }
+                            }
+                        }
+                    }
+                } catch (_err) {}
+
+                if (senses.length === 0) {
+                    const fallbackEx = generateVariedSenseExamples(trimmed, trimmed, src, trg, 0);
+                    senses.push({
+                        term: trimmed,
+                        pos: "Metin",
+                        exSrc: fallbackEx.exSrc,
+                        exTrg: fallbackEx.exTrg
+                    });
+                }
+
+                if (!mainTarget) mainTarget = senses[0].term;
+                if (!phonetic) phonetic = buildPhoneticSpelling(senses[0].term, trg);
+                if (!mainExampleSrc) {
+                    mainExampleSrc = senses[0].exSrc;
+                    mainExampleTrg = senses[0].exTrg;
+                }
+
+                const resultObj = {
+                    id: `${src}-${trg}-${trimmed.toLowerCase()}`,
+                    srcLang: src,
+                    trgLang: trg,
+                    sourceWord: trimmed,
+                    targetWord: mainTarget,
+                    phonetic: phonetic,
+                    senses: senses,
+                    alternatives: senses.map((s) => s.term),
+                    exampleSrc: mainExampleSrc,
+                    exampleTrg: mainExampleTrg,
+                    notice: senses.length > 1
+                        ? `${senses.length} farklı anlam bulundu. ${i18n.multiMeaningNote}`
+                        : i18n.singleMeaningNote
+                };
+
+                addToHistory(resultObj);
+                return resultObj;
+            }
+
+            function addToHistory(item) {
+                state.history = state.history.filter((h) => h.id !== item.id);
+                state.history.unshift({
+                    id: item.id,
+                    srcLang: item.srcLang,
+                    trgLang: item.trgLang,
+                    sourceWord: item.sourceWord,
+                    targetWord: item.targetWord,
+                    phonetic: item.phonetic,
+                    senses: item.senses,
+                    alternatives: item.alternatives,
+                    exampleSrc: item.exampleSrc,
+                    exampleTrg: item.exampleTrg
+                });
+                state.history = state.history.slice(0, 8);
+                safeSetStorage("lugatul_history", state.history);
+                renderHistoryCard();
+            }
+
+            function renderHistoryCard() {
+                const card = document.getElementById("recent-history-card");
+                const list = document.getElementById("recent-history-list");
+                if (!card || !list) return;
+
+                if (state.history.length === 0) {
+                    card.classList.add("hidden");
+                    return;
+                }
+
+                card.classList.remove("hidden");
+                list.innerHTML = "";
+
+                state.history.forEach((h) => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "word-item-card";
+                    btn.style.textAlign = "left";
+                    btn.style.padding = "9px 12px";
+
+                    const left = document.createElement("div");
+                    left.style.minWidth = "0";
+                    left.style.flex = "1";
+
+                    const top = document.createElement("div");
+                    top.style.fontSize = "13px";
+                    top.style.fontWeight = "800";
+                    top.textContent = `${h.sourceWord} → ${h.targetWord}`;
+
+                    const sub = document.createElement("div");
+                    sub.style.fontSize = "11px";
+                    sub.style.color = "var(--text-muted)";
+                    sub.textContent = `${h.srcLang.toUpperCase()}→${h.trgLang.toUpperCase()} • ${(h.senses || []).length} anlam`;
+
+                    left.appendChild(top);
+                    left.appendChild(sub);
+                    btn.appendChild(left);
+
+                    btn.addEventListener("click", () => {
+                        document.getElementById("source-lang").value = h.srcLang;
+                        document.getElementById("target-lang").value = h.trgLang;
+                        document.getElementById("translate-input").value = h.sourceWord;
+                        updateCharCounter();
+                        renderTranslationResult(h);
+                    });
+
+                    list.appendChild(btn);
+                });
+            }
+
+            function renderTranslationResult(res) {
+                state.currentTranslation = res;
+                const i18n = I18N[state.uiLang] || I18N.tr;
+
+                const card = document.getElementById("translate-result-card");
+                card.classList.remove("hidden");
+
+                document.getElementById("result-target-badge").textContent =
+                    (i18n.langNames[res.trgLang] || res.trgLang).toUpperCase();
+                document.getElementById("result-main-text").textContent = res.targetWord;
+                document.getElementById("result-phonetic-text").textContent =
+                    res.phonetic || buildPhoneticSpelling(res.targetWord, res.trgLang);
+
+                const allMeaningsList = document.getElementById("result-all-meanings-list");
+                const countBadge = document.getElementById("result-meanings-count");
+                const meaningsNote = document.getElementById("result-meanings-note");
+                allMeaningsList.innerHTML = "";
+
+                const senses = Array.isArray(res.senses) ? res.senses : [];
+                countBadge.textContent = `${senses.length} Anlam`;
+
+                senses.forEach((sense, index) => {
+                    const row = document.createElement("div");
+                    row.className = "meaning-item-row";
+
+                    const head = document.createElement("div");
+                    head.className = "meaning-item-header";
+
+                    const titleWrap = document.createElement("div");
+                    titleWrap.style.display = "flex";
+                    titleWrap.style.alignItems = "center";
+                    titleWrap.style.gap = "6px";
+                    titleWrap.style.flexWrap = "wrap";
+
+                    const badge = document.createElement("span");
+                    badge.className = "meaning-badge";
+                    badge.textContent = `${index + 1}. ${sense.pos || "Anlam"}`;
+
+                    const termEl = document.createElement("span");
+                    termEl.className = "meaning-word-title";
+                    termEl.textContent = sense.term;
+
+                    titleWrap.appendChild(badge);
+                    titleWrap.appendChild(termEl);
+
+                    const speakMini = document.createElement("button");
+                    speakMini.type = "button";
+                    speakMini.className = "icon-btn";
+                    speakMini.style.width = "30px";
+                    speakMini.style.height = "30px";
+                    speakMini.innerHTML = '<svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+                    speakMini.title = "Bu anlamı dinle";
+                    speakMini.addEventListener("click", () => speakUtterance(sense.term, res.trgLang));
+
+                    head.appendChild(titleWrap);
+                    head.appendChild(speakMini);
+                    row.appendChild(head);
+
+                    if (sense.exSrc) {
+                        const exSrcP = document.createElement("div");
+                        exSrcP.className = "meaning-ex-line";
+                        exSrcP.style.fontWeight = "600";
+                        exSrcP.style.color = "var(--text-main)";
+                        exSrcP.textContent = `• ${sense.exSrc}`;
+                        row.appendChild(exSrcP);
+                    }
+                    if (sense.exTrg) {
+                        const exTrgP = document.createElement("div");
+                        exTrgP.className = "meaning-ex-line";
+                        exTrgP.style.fontStyle = "italic";
+                        exTrgP.textContent = `  → ${sense.exTrg}`;
+                        row.appendChild(exTrgP);
+                    }
+
+                    allMeaningsList.appendChild(row);
+                });
+
+                meaningsNote.textContent = res.notice || "";
+                document.getElementById("result-example-src").textContent = res.exampleSrc || "";
+                document.getElementById("result-example-trg").textContent = res.exampleTrg || "";
+
+                updateResultFavIcon();
+            }
+
+            async function handleTranslateSubmit() {
+                const i18n = I18N[state.uiLang] || I18N.tr;
+                const inputEl = document.getElementById("translate-input");
+                const srcEl = document.getElementById("source-lang");
+                const trgEl = document.getElementById("target-lang");
+                const btnEl = document.getElementById("translate-submit-btn");
+                const statusEl = document.getElementById("translate-status");
+
+                const query = inputEl ? inputEl.value.trim() : "";
+                if (!query) {
+                    showToast(i18n.toastEnterText);
+                    return;
+                }
+
+                const src = srcEl ? srcEl.value : "en";
+                const trg = trgEl ? trgEl.value : "tr";
+
+                btnEl.disabled = true;
+                statusEl.textContent = i18n.loadingApi;
+                statusEl.classList.remove("hidden");
+
+                const res = await translateText(query, src, trg);
+
+                btnEl.disabled = false;
+                statusEl.textContent = res.notice || i18n.apiSuccessNotice;
+                renderTranslationResult(res);
+            }
+
+            // -----------------------------------------------------------------
+            // 6. GELİŞMİŞ KAMERA OCR (GÖRÜNTÜ ÖN-İŞLEME + KARAKTER FİLTRESİ)
+            // -----------------------------------------------------------------
+            function stopCameraStream() {
+                if (state.cameraStream) {
+                    state.cameraStream.getTracks().forEach((track) => track.stop());
+                    state.cameraStream = null;
+                }
+                const videoEl = document.getElementById("camera-video");
+                if (videoEl) {
+                    videoEl.srcObject = null;
+                    videoEl.classList.add("hidden");
+                }
+                document.getElementById("camera-scan-overlay").classList.add("hidden");
+                document.getElementById("cam-capture-btn").classList.add("hidden");
+                document.getElementById("cam-start-btn").classList.remove("hidden");
+            }
+
+            async function startCameraStream() {
+                const videoEl = document.getElementById("camera-video");
+                const previewImg = document.getElementById("camera-preview-img");
+                const placeholder = document.getElementById("camera-placeholder");
+                const overlay = document.getElementById("camera-scan-overlay");
+                const startBtn = document.getElementById("cam-start-btn");
+                const captureBtn = document.getElementById("cam-capture-btn");
+                const retakeRow = document.getElementById("cam-retake-row");
+
+                stopCameraStream();
+
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    showToast("Canlı kamera desteklenmiyor, fotoğraf seçebilirsiniz.");
+                    document.getElementById("cam-file-input").click();
+                    return;
+                }
+
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: { ideal: state.facingMode }, width: { ideal: 1280 }, height: { ideal: 960 } },
+                        audio: false
+                    });
+                    state.cameraStream = stream;
+                    videoEl.srcObject = stream;
+                    await videoEl.play();
+
+                    placeholder.classList.add("hidden");
+                    previewImg.classList.add("hidden");
+                    videoEl.classList.remove("hidden");
+                    overlay.classList.remove("hidden");
+                    startBtn.classList.add("hidden");
+                    captureBtn.classList.remove("hidden");
+                    retakeRow.classList.remove("hidden");
+                } catch (_err) {
+                    showToast("Kamera izni verilmedi. Fotoğraf seçerek devam edebilirsiniz.");
+                    document.getElementById("cam-file-input").click();
+                }
+            }
+
+            // Görüntüyü gri tonlama + kontrast artırma + adaptif eşikleme ile temizleyerek bozuk harfleri önler
+            function preprocessImageForOcr(sourceElement, isVideo) {
+                const srcW = isVideo ? (sourceElement.videoWidth || 800) : (sourceElement.naturalWidth || sourceElement.width || 800);
+                const srcH = isVideo ? (sourceElement.videoHeight || 600) : (sourceElement.naturalHeight || sourceElement.height || 600);
+
+                // Optimum çözünürlük ölçeği (çok küçük yazıları büyütür, aşırı büyük kareleri dengeler)
+                const targetMax = 1400;
+                const scale = srcW < 700 ? 1.6 : (srcW > targetMax ? targetMax / srcW : 1.0);
+                const w = Math.round(srcW * scale);
+                const h = Math.round(srcH * scale);
+
+                const canvas = document.getElementById("camera-canvas");
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext("2d", { willReadFrequently: true });
+                ctx.drawImage(sourceElement, 0, 0, w, h);
+
+                const imgData = ctx.getImageData(0, 0, w, h);
+                const data = imgData.data;
+
+                // Ortalama parlaklık hesapla
+                let sumLum = 0;
+                const totalPixels = w * h;
+                const lumArr = new Uint8Array(totalPixels);
+
+                for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+                    const lum = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+                    lumArr[p] = lum;
+                    sumLum += lum;
+                }
+
+                const avgLum = sumLum / Math.max(1, totalPixels);
+                // Arka plan koyuysa (beyaz yazı / karanlık ekran) ters çevir
+                const isDarkBackground = avgLum < 110;
+                const threshold = isDarkBackground ? avgLum + 18 : avgLum - 12;
+
+                for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+                    let val = lumArr[p];
+                    if (isDarkBackground) {
+                        val = 255 - val;
+                    }
+                    // Yüksek kontrastlı siyah-beyaz metin netleştirme
+                    const cleanVal = val < (isDarkBackground ? 255 - threshold : threshold) ? 0 : 255;
+                    data[i] = cleanVal;
+                    data[i + 1] = cleanVal;
+                    data[i + 2] = cleanVal;
+                    data[i + 3] = 255;
+                }
+
+                ctx.putImageData(imgData, 0, 0);
+                return canvas.toDataURL("image/png");
+            }
+
+            // OCR çıktısındaki anlamsız sembolleri ve gürültü karakterlerini temizler
+            function cleanOcrText(rawText) {
+                if (!rawText) return "";
+                const allowedRegex = /[^a-zA-ZçÇğĞıİöÖşŞüÜäÄßàâæçéèêëîïôœùûüÿÀÂÆÇÉÈÊËÎÏÔŒÙÛÜŸ0-9.,!?;:'"()\-\s]/g;
+                const lines = rawText
+                    .split(/\r?\n/)
+                    .map((line) => line.replace(allowedRegex, " ").replace(/\s+/g, " ").trim())
+                    .filter((line) => {
+                        if (line.length < 2) return false;
+                        // Satırda en az %55 oranında gerçek harf olmalı (rastgele gürültü çizgilerini eler)
+                        const letters = (line.match(/[a-zA-ZçÇğĞıİöÖşŞüÜäÄßàâæçéèêëîïôœùûüÿÀÂÆÇÉÈÊËÎÏÔŒÙÛÜŸ]/g) || []).length;
+                        return letters / line.length >= 0.55;
+                    });
+                return lines.join(" ").replace(/\s+/g, " ").trim();
+            }
+
+            function captureFromVideo() {
+                const videoEl = document.getElementById("camera-video");
+                const previewImg = document.getElementById("camera-preview-img");
+                if (!videoEl || videoEl.readyState < 2) {
+                    showToast("Kamera görüntüsü henüz hazır değil.");
+                    return;
+                }
+
+                // Önizleme için renkli kareyi al
+                const rawCanvas = document.createElement("canvas");
+                rawCanvas.width = videoEl.videoWidth || 800;
+                rawCanvas.height = videoEl.videoHeight || 600;
+                rawCanvas.getContext("2d").drawImage(videoEl, 0, 0, rawCanvas.width, rawCanvas.height);
+                const previewUrl = rawCanvas.toDataURL("image/jpeg", 0.92);
+
+                // OCR için kontrastı güçlendirilmiş siyah-beyaz kareyi üret
+                const processedUrl = preprocessImageForOcr(videoEl, true);
+                stopCameraStream();
+
+                document.getElementById("camera-placeholder").classList.add("hidden");
+                previewImg.src = previewUrl;
+                previewImg.classList.remove("hidden");
+                document.getElementById("cam-retake-row").classList.remove("hidden");
+
+                runOcrOnImage(processedUrl);
+            }
+
+            function handleImageFileUpload(ev) {
+                const file = ev.target.files && ev.target.files[0];
+                if (!file) return;
+
+                stopCameraStream();
+                const reader = new FileReader();
+                reader.onload = function (loadEv) {
+                    const dataUrl = loadEv.target.result;
+                    const previewImg = document.getElementById("camera-preview-img");
+                    document.getElementById("camera-placeholder").classList.add("hidden");
+                    previewImg.src = dataUrl;
+                    previewImg.classList.remove("hidden");
+                    document.getElementById("cam-retake-row").classList.remove("hidden");
+
+                    const tempImg = new Image();
+                    tempImg.onload = function () {
+                        const processedUrl = preprocessImageForOcr(tempImg, false);
+                        runOcrOnImage(processedUrl);
+                    };
+                    tempImg.src = dataUrl;
+                };
+                reader.readAsDataURL(file);
+                ev.target.value = "";
+            }
+
+            async function runOcrOnImage(processedImageSource) {
+                const progressBox = document.getElementById("ocr-progress-box");
+                const progressFill = document.getElementById("ocr-progress-fill");
+                const percentText = document.getElementById("ocr-percent-text");
+                const statusText = document.getElementById("ocr-status-text");
+                const resultCard = document.getElementById("ocr-result-card");
+                const extractedArea = document.getElementById("ocr-extracted-text");
+
+                const camSrc = document.getElementById("cam-source-lang").value;
+                const tessLangMap = { tr: "tur", en: "eng", de: "deu", fr: "fra" };
+                const tessLang = tessLangMap[camSrc] || "eng";
+
+                progressBox.classList.remove("hidden");
+                progressFill.style.width = "12%";
+                percentText.textContent = "12%";
+                statusText.textContent = "Görüntü netleştiriliyor ve okunuyor...";
+
+                if (!window.Tesseract || typeof window.Tesseract.recognize !== "function") {
+                    progressBox.classList.add("hidden");
+                    resultCard.classList.remove("hidden");
+                    extractedArea.value = "";
+                    extractedArea.placeholder = "OCR motoru yüklenemedi. Metni buraya yazıp Çevir'e basabilirsiniz.";
+                    showToast("Metni kutuya yazıp çevirebilirsiniz.");
+                    return;
+                }
+
+                try {
+                    const workerResult = await window.Tesseract.recognize(processedImageSource, tessLang, {
+                        logger: (m) => {
+                            if (m && typeof m.progress === "number") {
+                                const pct = Math.min(100, Math.max(12, Math.round(m.progress * 100)));
+                                progressFill.style.width = `${pct}%`;
+                                percentText.textContent = `${pct}%`;
+                            }
+                        }
+                    });
+
+                    progressBox.classList.add("hidden");
+                    const rawText = workerResult && workerResult.data && workerResult.data.text ? workerResult.data.text : "";
+                    const cleanedText = cleanOcrText(rawText);
+
+                    resultCard.classList.remove("hidden");
+                    extractedArea.value = cleanedText;
+
+                    if (cleanedText) {
+                        await translateOcrText();
+                    } else {
+                        showToast("Net metin algılanamadı. Lütfen yazıyı yakınlaştırıp tekrar çekin.");
+                    }
+                } catch (_err) {
+                    progressBox.classList.add("hidden");
+                    resultCard.classList.remove("hidden");
+                    showToast("Metin okunamadı. Lütfen daha net bir kare çekin.");
+                }
+            }
+
+            async function translateOcrText() {
+                const text = document.getElementById("ocr-extracted-text").value.trim();
+                if (!text) {
+                    showToast("Çevrilecek metin bulunamadı.");
+                    return;
+                }
+
+                const src = document.getElementById("cam-source-lang").value;
+                const trg = document.getElementById("cam-target-lang").value;
+
+                const outBox = document.getElementById("ocr-translation-output");
+                const mainP = document.getElementById("ocr-translated-main");
+                const listDiv = document.getElementById("ocr-all-meanings");
+
+                outBox.classList.remove("hidden");
+                mainP.textContent = "Çevriliyor...";
+                listDiv.innerHTML = "";
+
+                const res = await translateText(text, src, trg);
+                state.currentTranslation = res;
+                mainP.textContent = res.targetWord;
+
+                (res.senses || []).forEach((s, idx) => {
+                    const row = document.createElement("div");
+                    row.className = "meaning-item-row";
+                    row.innerHTML = `
+                        <div class="meaning-item-header">
+                            <span class="meaning-word-title">${idx + 1}. ${s.term}</span>
+                            <span class="meaning-badge">${s.pos || "Anlam"}</span>
+                        </div>
+                        <div class="meaning-ex-line">• ${s.exSrc}</div>
+                        <div class="meaning-ex-line" style="font-style:italic;">→ ${s.exTrg}</div>
+                    `;
+                    listDiv.appendChild(row);
+                });
+            }
+
+            // -----------------------------------------------------------------
+            // 7. KELİME DETAY MODALI
+            // -----------------------------------------------------------------
+            function openWordModal(item) {
+                state.modalItem = item;
+                const i18n = I18N[state.uiLang] || I18N.tr;
+                const modal = document.getElementById("word-modal");
+                if (!modal) return;
+
+                document.getElementById("modal-pair-badge").textContent =
+                    `${item.srcLang.toUpperCase()} → ${item.trgLang.toUpperCase()}`;
+                document.getElementById("modal-source-word").textContent = item.sourceWord;
+                document.getElementById("modal-phonetic-text").textContent =
+                    item.phonetic || buildPhoneticSpelling(item.sourceWord, item.srcLang);
+                document.getElementById("modal-target-word").textContent = item.targetWord;
+
+                const altsWrap = document.getElementById("modal-alts-list");
+                altsWrap.innerHTML = "";
+
+                const senses = Array.isArray(item.senses) && item.senses.length > 0
+                    ? item.senses
+                    : (item.alternatives || []).map((a) => ({ term: a, pos: "Anlam", exSrc: item.exampleSrc, exTrg: item.exampleTrg }));
+
+                senses.forEach((s, i) => {
+                    const row = document.createElement("div");
+                    row.className = "meaning-item-row";
+                    row.innerHTML = `
+                        <div class="meaning-item-header">
+                            <span class="meaning-word-title">${i + 1}. ${s.term}</span>
+                            <span class="meaning-badge">${s.pos || "Anlam"}</span>
+                        </div>
+                        ${s.exSrc ? `<div class="meaning-ex-line">• ${s.exSrc}</div>` : ""}
+                        ${s.exTrg ? `<div class="meaning-ex-line" style="font-style:italic;">→ ${s.exTrg}</div>` : ""}
+                    `;
+                    altsWrap.appendChild(row);
+                });
+
+                document.getElementById("modal-example-src").textContent = item.exampleSrc || "";
+                document.getElementById("modal-example-trg").textContent = item.exampleTrg || "";
+
+                const favLabel = document.getElementById("modal-fav-label");
+                if (favLabel) {
+                    favLabel.textContent = isFavorite(item.id) ? i18n.favRemove : i18n.favAdd;
+                }
+
+                modal.classList.remove("hidden");
+            }
+
+            function closeWordModal() {
+                const modal = document.getElementById("word-modal");
+                if (modal) modal.classList.add("hidden");
+                state.modalItem = null;
+            }
+
+            // -----------------------------------------------------------------
+            // 8. FAVORİLER VE FLASHCARD ÇALIŞMA MODU
+            // -----------------------------------------------------------------
+            function isFavorite(id) {
+                return state.favorites.some((f) => f.id === id);
+            }
+
+            function toggleFavorite(item) {
+                if (!item || !item.id) return;
+                const i18n = I18N[state.uiLang] || I18N.tr;
+                const idx = state.favorites.findIndex((f) => f.id === item.id);
+
+                if (idx >= 0) {
+                    state.favorites.splice(idx, 1);
+                    showToast(i18n.toastFavRemoved);
+                } else {
+                    state.favorites.unshift({
+                        id: item.id,
+                        srcLang: item.srcLang,
+                        trgLang: item.trgLang,
+                        sourceWord: item.sourceWord,
+                        targetWord: item.targetWord,
+                        phonetic: item.phonetic || buildPhoneticSpelling(item.sourceWord, item.srcLang),
+                        senses: item.senses || [],
+                        alternatives: item.alternatives || [],
+                        exampleSrc: item.exampleSrc || "",
+                        exampleTrg: item.exampleTrg || ""
+                    });
+                    showToast(i18n.toastFavAdded);
+                }
+
+                safeSetStorage("lugatul_favorites", state.favorites);
+                updateResultFavIcon();
+
+                if (state.modalItem && state.modalItem.id === item.id) {
+                    const favLabel = document.getElementById("modal-fav-label");
+                    if (favLabel) {
+                        favLabel.textContent = isFavorite(item.id) ? i18n.favRemove : i18n.favAdd;
+                    }
+                }
+
+                if (state.activeTab === "favorites") {
+                    renderFavoritesSection();
+                }
+            }
+
+            function updateResultFavIcon() {
+                const btn = document.getElementById("fav-result-btn");
+                if (!btn) return;
+                if (state.currentTranslation && isFavorite(state.currentTranslation.id)) {
+                    btn.classList.add("active-star");
+                } else {
+                    btn.classList.remove("active-star");
+                }
+            }
+
+            function renderFlashcard() {
+                const panel = document.getElementById("flashcard-panel");
+                if (!panel) return;
+
+                if (!state.flashcardMode || state.favorites.length === 0) {
+                    panel.classList.add("hidden");
+                    return;
+                }
+
+                panel.classList.remove("hidden");
+                if (state.flashcardIndex >= state.favorites.length) {
+                    state.flashcardIndex = 0;
+                }
+
+                const card = state.favorites[state.flashcardIndex];
+                const inner = document.getElementById("flashcard-inner");
+                if (inner) inner.classList.remove("flipped");
+
+                document.getElementById("flashcard-counter").textContent =
+                    `${state.flashcardIndex + 1} / ${state.favorites.length}`;
+                document.getElementById("fc-front-pair").textContent =
+                    `${card.srcLang.toUpperCase()} → ${card.trgLang.toUpperCase()}`;
+                document.getElementById("fc-front-word").textContent = card.sourceWord;
+                document.getElementById("fc-front-phonetic").textContent = card.phonetic || "";
+                document.getElementById("fc-back-meaning").textContent = card.targetWord;
+
+                const allTerms = Array.isArray(card.senses) && card.senses.length > 0
+                    ? card.senses.map((s) => s.term).join(" • ")
+                    : (card.alternatives || []).join(" • ");
+                document.getElementById("fc-back-alts").textContent = allTerms;
+                document.getElementById("fc-back-example").textContent = card.exampleSrc || "";
+            }
+
+            function renderFavoritesSection() {
+                const i18n = I18N[state.uiLang] || I18N.tr;
+                const container = document.getElementById("favorites-list-container");
+                const toggleBtn = document.getElementById("toggle-flashcard-btn");
+                const modeLabel = document.getElementById("ui-flashcard-mode-label");
+                if (!container) return;
+
+                if (state.favorites.length === 0) {
+                    state.flashcardMode = false;
+                    document.getElementById("flashcard-panel").classList.add("hidden");
+                    if (toggleBtn) toggleBtn.classList.add("hidden");
+
+                    container.innerHTML = "";
+                    const emptyCard = document.createElement("div");
+                    emptyCard.className = "card";
+                    emptyCard.style.textAlign = "center";
+
+                    const h = document.createElement("h3");
+                    h.style.margin = "0 0 6px";
+                    h.style.fontSize = "15px";
+                    h.textContent = i18n.favEmptyTitle;
+
+                    const p = document.createElement("p");
+                    p.style.margin = "0";
+                    p.style.fontSize = "12px";
+                    p.style.color = "var(--text-muted)";
+                    p.textContent = i18n.favEmptyDesc;
+
+                    emptyCard.appendChild(h);
+                    emptyCard.appendChild(p);
+                    container.appendChild(emptyCard);
+                    return;
+                }
+
+                if (toggleBtn) toggleBtn.classList.remove("hidden");
+                if (modeLabel) {
+                    modeLabel.textContent = state.flashcardMode ? i18n.listMode : i18n.flashcardMode;
+                }
+
+                if (state.flashcardMode) {
+                    container.classList.add("hidden");
+                    renderFlashcard();
+                    return;
+                }
+
+                container.classList.remove("hidden");
+                document.getElementById("flashcard-panel").classList.add("hidden");
+                container.innerHTML = "";
+
+                state.favorites.forEach((item) => {
+                    const row = document.createElement("div");
+                    row.className = "word-item-card";
+
+                    const left = document.createElement("div");
+                    left.style.flex = "1";
+                    left.style.minWidth = "0";
+
+                    const title = document.createElement("div");
+                    title.style.fontSize = "15px";
+                    title.style.fontWeight = "800";
+                    title.textContent = `${item.sourceWord} (${item.srcLang.toUpperCase()}→${item.trgLang.toUpperCase()})`;
+
+                    const meaning = document.createElement("div");
+                    meaning.style.fontSize = "13px";
+                    meaning.style.fontWeight = "600";
+                    meaning.style.color = "var(--accent-text)";
+                    meaning.style.marginTop = "2px";
+                    meaning.textContent = item.targetWord;
+
+                    const phon = document.createElement("div");
+                    phon.style.fontSize = "11px";
+                    phon.style.color = "var(--text-muted)";
+                    phon.textContent = item.phonetic || "";
+
+                    left.appendChild(title);
+                    left.appendChild(meaning);
+                    left.appendChild(phon);
+
+                    const right = document.createElement("div");
+                    right.style.display = "flex";
+                    right.style.gap = "6px";
+
+                    const speakBtn = document.createElement("button");
+                    speakBtn.type = "button";
+                    speakBtn.className = "icon-btn";
+                    speakBtn.innerHTML = '<svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+                    speakBtn.addEventListener("click", (ev) => {
+                        ev.stopPropagation();
+                        speakUtterance(item.sourceWord, item.srcLang);
+                    });
+
+                    const delBtn = document.createElement("button");
+                    delBtn.type = "button";
+                    delBtn.className = "icon-btn";
+                    delBtn.innerHTML = '<svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+                    delBtn.addEventListener("click", (ev) => {
+                        ev.stopPropagation();
+                        toggleFavorite(item);
+                    });
+
+                    right.appendChild(speakBtn);
+                    right.appendChild(delBtn);
+
+                    row.appendChild(left);
+                    row.appendChild(right);
+                    row.addEventListener("click", () => openWordModal(item));
+                    container.appendChild(row);
+                });
+            }
+
+            // -----------------------------------------------------------------
+            // 9. SEKME GEÇİŞİ, DİL VE TEMA YÖNETİMİ
+            // -----------------------------------------------------------------
+            function switchTab(tabName) {
+                const validTabs = ["translate", "camera", "favorites", "settings"];
+                const targetTab = validTabs.includes(tabName) ? tabName : "translate";
+                state.activeTab = targetTab;
+
+                if (targetTab !== "camera") {
+                    stopCameraStream();
+                }
+
+                validTabs.forEach((t) => {
+                    const sec = document.getElementById(`section-${t}`);
+                    if (sec) {
+                        if (t === targetTab) {
+                            sec.classList.remove("hidden");
+                            sec.style.display = "flex";
+                        } else {
+                            sec.classList.add("hidden");
+                            sec.style.display = "none";
+                        }
+                    }
+                });
+
+                document.querySelectorAll(".nav-tab-btn").forEach((btn) => {
+                    if (btn.dataset.tab === targetTab) {
+                        btn.classList.add("active");
+                    } else {
+                        btn.classList.remove("active");
+                    }
+                });
+
+                if (targetTab === "favorites") {
+                    renderFavoritesSection();
+                }
+            }
+
+            function applyTheme(mode) {
+                const validModes = ["light", "dark", "system"];
+                const themeMode = validModes.includes(mode) ? mode : "light";
+                state.theme = themeMode;
+                safeSetStorage("lugatul_theme", themeMode);
+
+                const prefersDark =
+                    window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+                const isDark = themeMode === "dark" || (themeMode === "system" && prefersDark);
+
+                const htmlEl = document.documentElement;
+                htmlEl.setAttribute("data-theme", isDark ? "dark" : "light");
+                if (isDark) {
+                    htmlEl.classList.add("dark");
+                } else {
+                    htmlEl.classList.remove("dark");
+                }
+
+                document.querySelectorAll(".theme-choice").forEach((btn) => {
+                    if (btn.dataset.theme === themeMode) {
+                        btn.classList.add("selected");
+                    } else {
+                        btn.classList.remove("selected");
+                    }
+                });
+            }
+
+            function applyUiLanguage(lang) {
+                const validLangs = ["tr", "en", "de", "fr"];
+                const uiLang = validLangs.includes(lang) ? lang : "tr";
+                state.uiLang = uiLang;
+                safeSetStorage("lugatul_ui_lang", uiLang);
+
+                const i18n = I18N[uiLang];
+                document.documentElement.setAttribute("lang", uiLang);
+
+                document.getElementById("ui-quick-lang-text").textContent = uiLang.toUpperCase();
+                document.getElementById("ui-header-sub").textContent = i18n.sub;
+                document.getElementById("ui-nav-translate").textContent = i18n.navTranslate;
+                document.getElementById("ui-nav-camera").textContent = i18n.navCamera;
+                document.getElementById("ui-nav-favorites").textContent = i18n.navFavorites;
+                document.getElementById("ui-nav-settings").textContent = i18n.navSettings;
+
+                document.getElementById("translate-input").placeholder = i18n.placeholder;
+                document.getElementById("ui-translate-btn-label").textContent = i18n.translateBtn;
+                document.getElementById("ui-phonetic-label").textContent = i18n.phoneticLabel;
+                document.getElementById("ui-meanings-label").textContent = i18n.meaningsLabel;
+                document.getElementById("ui-example-label").textContent = i18n.exampleLabel;
+
+                document.getElementById("ui-cam-title").textContent = i18n.camTitle;
+                document.getElementById("ui-cam-sub").textContent = i18n.camSub;
+                document.getElementById("ui-cam-placeholder-text").textContent = i18n.camPlaceholder;
+                document.getElementById("ui-cam-start-label").textContent = i18n.camStart;
+                document.getElementById("ui-cam-capture-label").textContent = i18n.camCapture;
+                document.getElementById("ui-cam-upload-label").textContent = i18n.camUpload;
+                document.getElementById("ui-ocr-detected-label").textContent = i18n.ocrDetected;
+                document.getElementById("ui-ocr-translate-btn").textContent = i18n.ocrTranslateBtn;
+
+                document.getElementById("ui-fav-title").textContent = i18n.favTitle;
+                document.getElementById("ui-fav-sub").textContent = i18n.favSub;
+                document.getElementById("ui-fc-tap-hint").textContent = i18n.fcTapHint;
+                document.getElementById("ui-fc-meaning-tag").textContent = i18n.fcMeaningTag;
+
+                document.getElementById("ui-set-lang-title").textContent = i18n.setLangTitle;
+                document.getElementById("ui-set-lang-desc").textContent = i18n.setLangDesc;
+                document.getElementById("ui-set-theme-title").textContent = i18n.setThemeTitle;
+                document.getElementById("ui-set-theme-desc").textContent = i18n.setThemeDesc;
+                document.getElementById("ui-theme-dark").textContent = i18n.themeDark;
+                document.getElementById("ui-theme-light").textContent = i18n.themeLight;
+                document.getElementById("ui-theme-system").textContent = i18n.themeSystem;
+                document.getElementById("ui-set-license-title").textContent = i18n.setLicenseTitle;
+                document.getElementById("ui-set-license-body").textContent = i18n.setLicenseBody;
+                document.getElementById("ui-footer-credit").textContent = i18n.footerCredit;
+
+                document.getElementById("ui-modal-meaning-label").textContent = i18n.modalMeaningLabel;
+                document.getElementById("ui-modal-example-label").textContent = i18n.modalExampleLabel;
+
+                const codePrefix = { tr: "TR", en: "EN", de: "DE", fr: "FR" };
+                ["source-lang", "target-lang", "cam-source-lang", "cam-target-lang"].forEach((id) => {
+                    const sel = document.getElementById(id);
+                    if (!sel) return;
+                    Array.from(sel.options).forEach((opt) => {
+                        opt.textContent = `[${codePrefix[opt.value] || opt.value}] ${i18n.langNames[opt.value] || opt.value}`;
+                    });
+                });
+
+                const srcVal = document.getElementById("source-lang").value;
+                document.getElementById("ui-input-lang-label").textContent =
+                    (i18n.langNames[srcVal] || srcVal).toUpperCase();
+
+                document.querySelectorAll(".ui-lang-choice").forEach((btn) => {
+                    if (btn.dataset.lang === uiLang) {
+                        btn.classList.add("selected");
+                    } else {
+                        btn.classList.remove("selected");
+                    }
+                });
+
+                renderQuickChips();
+                if (state.currentTranslation) {
+                    renderTranslationResult(state.currentTranslation);
+                }
+                if (state.activeTab === "favorites") {
+                    renderFavoritesSection();
+                }
+            }
+
+            function renderQuickChips() {
+                const chipsBox = document.getElementById("quick-chips");
+                if (!chipsBox) return;
+                chipsBox.innerHTML = "";
+
+                const samples = [
+                    { word: "Book", src: "en", trg: "tr" },
+                    { word: "Run", src: "en", trg: "tr" },
+                    { word: "Light", src: "en", trg: "tr" },
+                    { word: "Bank", src: "en", trg: "tr" },
+                    { word: "Yüz", src: "tr", trg: "en" },
+                    { word: "Yol", src: "tr", trg: "en" },
+                    { word: "Schloss", src: "de", trg: "tr" },
+                    { word: "Avocat", src: "fr", trg: "tr" }
+                ];
+
+                samples.forEach((item) => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "chip-btn";
+                    btn.textContent = `${item.word} (${item.src.toUpperCase()})`;
+                    btn.addEventListener("click", () => {
+                        document.getElementById("source-lang").value = item.src;
+                        document.getElementById("target-lang").value = item.trg;
+                        const input = document.getElementById("translate-input");
+                        input.value = item.word;
+                        updateCharCounter();
+                        applyUiLanguage(state.uiLang);
+                        handleTranslateSubmit();
+                    });
+                    chipsBox.appendChild(btn);
+                });
+            }
+
+            function updateCharCounter() {
+                const input = document.getElementById("translate-input");
+                const counter = document.getElementById("char-counter");
+                const clearBtn = document.getElementById("clear-input-btn");
+                if (!input || !counter) return;
+                counter.textContent = `${input.value.length} / 500`;
+                if (clearBtn) {
+                    if (input.value.length > 0) clearBtn.classList.remove("hidden");
+                    else clearBtn.classList.add("hidden");
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // 10. OLAY DİNLEYİCİLERİ
+            // -----------------------------------------------------------------
+            function bindEvents() {
+                const nav = document.getElementById("bottom-nav");
+                if (nav) {
+                    nav.addEventListener("click", (ev) => {
+                        const btn = ev.target.closest(".nav-tab-btn");
+                        if (btn && btn.dataset.tab) {
+                            switchTab(btn.dataset.tab);
+                        }
+                    });
+                }
+
+                document.getElementById("ui-quick-lang-btn").addEventListener("click", () => switchTab("settings"));
+
+                document.getElementById("paste-input-btn").addEventListener("click", async () => {
+                    try {
+                        if (navigator.clipboard && navigator.clipboard.readText) {
+                            const clip = await navigator.clipboard.readText();
+                            if (clip) {
+                                document.getElementById("translate-input").value = clip.slice(0, 500);
+                                updateCharCounter();
+                                showToast("Metin yapıştırıldı");
+                            }
+                        }
+                    } catch (_e) {
+                        showToast("Pano izni gerekli");
+                    }
+                });
+
+                document.getElementById("clear-history-btn").addEventListener("click", () => {
+                    state.history = [];
+                    safeSetStorage("lugatul_history", []);
+                    renderHistoryCard();
+                });
+
+                document.getElementById("source-lang").addEventListener("change", () => {
+                    const i18n = I18N[state.uiLang] || I18N.tr;
+                    const src = document.getElementById("source-lang").value;
+                    document.getElementById("ui-input-lang-label").textContent =
+                        (i18n.langNames[src] || src).toUpperCase();
+                });
+
+                document.getElementById("swap-langs-btn").addEventListener("click", () => {
+                    const srcEl = document.getElementById("source-lang");
+                    const trgEl = document.getElementById("target-lang");
+                    const tmp = srcEl.value;
+                    srcEl.value = trgEl.value;
+                    trgEl.value = tmp;
+                    applyUiLanguage(state.uiLang);
+
+                    if (state.currentTranslation) {
+                        const inputEl = document.getElementById("translate-input");
+                        const firstTerm = (state.currentTranslation.senses && state.currentTranslation.senses[0])
+                            ? state.currentTranslation.senses[0].term
+                            : state.currentTranslation.targetWord;
+                        inputEl.value = firstTerm;
+                        updateCharCounter();
+                        handleTranslateSubmit();
+                    }
+                });
+
+                document.getElementById("translate-input").addEventListener("input", updateCharCounter);
+                document.getElementById("translate-input").addEventListener("keydown", (ev) => {
+                    if (ev.key === "Enter" && !ev.shiftKey) {
+                        ev.preventDefault();
+                        handleTranslateSubmit();
+                    }
+                });
+
+                document.getElementById("clear-input-btn").addEventListener("click", () => {
+                    document.getElementById("translate-input").value = "";
+                    document.getElementById("translate-result-card").classList.add("hidden");
+                    document.getElementById("translate-status").classList.add("hidden");
+                    state.currentTranslation = null;
+                    updateCharCounter();
+                });
+
+                document.getElementById("translate-submit-btn").addEventListener("click", handleTranslateSubmit);
+
+                document.getElementById("speak-source-btn").addEventListener("click", () => {
+                    speakUtterance(
+                        document.getElementById("translate-input").value,
+                        document.getElementById("source-lang").value
+                    );
+                });
+
+                document.getElementById("speak-result-btn").addEventListener("click", () => {
+                    if (state.currentTranslation) {
+                        speakUtterance(state.currentTranslation.targetWord, state.currentTranslation.trgLang);
+                    }
+                });
+
+                document.getElementById("speak-example-btn").addEventListener("click", () => {
+                    if (state.currentTranslation) {
+                        speakUtterance(state.currentTranslation.exampleSrc, state.currentTranslation.srcLang);
+                    }
+                });
+
+                document.getElementById("copy-result-btn").addEventListener("click", () => {
+                    if (!state.currentTranslation) return;
+                    const text = state.currentTranslation.targetWord;
+                    const i18n = I18N[state.uiLang] || I18N.tr;
+                    try {
+                        const ta = document.createElement("textarea");
+                        ta.value = text;
+                        document.body.appendChild(ta);
+                        ta.select();
+                        document.execCommand("copy");
+                        document.body.removeChild(ta);
+                        showToast(i18n.toastCopied);
+                    } catch (_err) {
+                        showToast(text);
+                    }
+                });
+
+                document.getElementById("fav-result-btn").addEventListener("click", () => {
+                    if (state.currentTranslation) {
+                        toggleFavorite(state.currentTranslation);
+                    }
+                });
+
+                // Kamera & OCR olayları
+                document.getElementById("cam-start-btn").addEventListener("click", startCameraStream);
+                document.getElementById("cam-capture-btn").addEventListener("click", captureFromVideo);
+                document.getElementById("cam-file-input").addEventListener("change", handleImageFileUpload);
+
+                document.getElementById("cam-flip-btn").addEventListener("click", () => {
+                    state.facingMode = state.facingMode === "environment" ? "user" : "environment";
+                    if (state.cameraStream) {
+                        startCameraStream();
+                    } else {
+                        showToast(state.facingMode === "environment" ? "Arka kamera seçildi" : "Ön kamera seçildi");
+                    }
+                });
+
+                document.getElementById("cam-retake-btn").addEventListener("click", () => {
+                    document.getElementById("camera-preview-img").classList.add("hidden");
+                    startCameraStream();
+                });
+
+                document.getElementById("cam-stop-btn").addEventListener("click", () => {
+                    stopCameraStream();
+                    document.getElementById("camera-preview-img").classList.add("hidden");
+                    document.getElementById("camera-placeholder").classList.remove("hidden");
+                    document.getElementById("cam-retake-row").classList.add("hidden");
+                });
+
+                document.getElementById("ocr-retranslate-btn").addEventListener("click", translateOcrText);
+                document.getElementById("ocr-speak-btn").addEventListener("click", () => {
+                    const out = document.getElementById("ocr-translated-main").textContent;
+                    const trg = document.getElementById("cam-target-lang").value;
+                    speakUtterance(out, trg);
+                });
+
+                document.getElementById("ocr-open-main-btn").addEventListener("click", () => {
+                    const text = document.getElementById("ocr-extracted-text").value.trim();
+                    const src = document.getElementById("cam-source-lang").value;
+                    const trg = document.getElementById("cam-target-lang").value;
+                    if (!text) return;
+                    switchTab("translate");
+                    document.getElementById("source-lang").value = src;
+                    document.getElementById("target-lang").value = trg;
+                    document.getElementById("translate-input").value = text.slice(0, 500);
+                    updateCharCounter();
+                    handleTranslateSubmit();
+                });
+
+                // Modal kontrolleri
+                document.getElementById("close-modal-btn").addEventListener("click", closeWordModal);
+                document.getElementById("word-modal").addEventListener("click", (ev) => {
+                    if (ev.target.id === "word-modal") closeWordModal();
+                });
+
+                document.getElementById("modal-speak-btn").addEventListener("click", () => {
+                    if (state.modalItem) speakUtterance(state.modalItem.sourceWord, state.modalItem.srcLang);
+                });
+
+                document.getElementById("modal-fav-btn").addEventListener("click", () => {
+                    if (state.modalItem) toggleFavorite(state.modalItem);
+                });
+
+                document.getElementById("modal-to-translate-btn").addEventListener("click", () => {
+                    if (!state.modalItem) return;
+                    const item = state.modalItem;
+                    closeWordModal();
+                    switchTab("translate");
+                    document.getElementById("source-lang").value = item.srcLang;
+                    document.getElementById("target-lang").value = item.trgLang;
+                    document.getElementById("translate-input").value = item.sourceWord;
+                    updateCharCounter();
+                    handleTranslateSubmit();
+                });
+
+                // Favoriler & Flashcard kontrolleri
+                document.getElementById("toggle-flashcard-btn").addEventListener("click", () => {
+                    state.flashcardMode = !state.flashcardMode;
+                    state.flashcardIndex = 0;
+                    renderFavoritesSection();
+                });
+
+                document.getElementById("flashcard-scene").addEventListener("click", () => {
+                    const inner = document.getElementById("flashcard-inner");
+                    if (inner) inner.classList.toggle("flipped");
+                });
+
+                document.getElementById("fc-prev-btn").addEventListener("click", () => {
+                    if (state.favorites.length === 0) return;
+                    state.flashcardIndex =
+                        (state.flashcardIndex - 1 + state.favorites.length) % state.favorites.length;
+                    renderFlashcard();
+                });
+
+                document.getElementById("fc-next-btn").addEventListener("click", () => {
+                    if (state.favorites.length === 0) return;
+                    state.flashcardIndex = (state.flashcardIndex + 1) % state.favorites.length;
+                    renderFlashcard();
+                });
+
+                document.getElementById("fc-speak-btn").addEventListener("click", () => {
+                    const card = state.favorites[state.flashcardIndex];
+                    if (card) speakUtterance(card.sourceWord, card.srcLang);
+                });
+
+                document.getElementById("flashcard-shuffle-btn").addEventListener("click", () => {
+                    if (state.favorites.length < 2) return;
+                    for (let i = state.favorites.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        const tmp = state.favorites[i];
+                        state.favorites[i] = state.favorites[j];
+                        state.favorites[j] = tmp;
+                    }
+                    state.flashcardIndex = 0;
+                    safeSetStorage("lugatul_favorites", state.favorites);
+                    renderFlashcard();
+                    showToast("Kartlar karıştırıldı");
+                });
+
+                // Ayarlar
+                document.querySelectorAll(".ui-lang-choice").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        if (btn.dataset.lang) applyUiLanguage(btn.dataset.lang);
+                    });
+                });
+
+                document.querySelectorAll(".theme-choice").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        if (btn.dataset.theme) applyTheme(btn.dataset.theme);
+                    });
+                });
+
+                if (window.matchMedia) {
+                    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+                        if (state.theme === "system") applyTheme("system");
+                    });
+                }
+            }
+
+            function initApp() {
+                bindEvents();
+                applyTheme(state.theme);
+                applyUiLanguage(state.uiLang);
+                renderHistoryCard();
+                switchTab("translate");
+                updateCharCounter();
+            }
+
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", initApp);
+            } else {
+                initApp();
+            }
+        })();
+    </script>
+</body>
+</html>
